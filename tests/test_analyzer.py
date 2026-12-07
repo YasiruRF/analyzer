@@ -76,6 +76,10 @@ def test_psychology_rapport_distinguishes_mutual_vs_dry_chat():
     assert r_mutual.overall_score > r_dry.overall_score + 20.0
     assert r_mutual.confidence == "low"
     assert r_mutual.bids_score > r_dry.bids_score
+    assert len(r_mutual.green_flags) >= 2
+    assert len(r_dry.caution_flags) >= 1
+    assert "Green Light" in r_mutual.confession_readiness or "Warm" in r_mutual.confession_readiness
+    assert "Hold Off" in r_dry.confession_readiness or "Caution" in r_dry.confession_readiness
 
 
 def test_predict_outcome_uses_explicit_friend_baseline():

@@ -23,8 +23,16 @@ _POSITIVE_CUES = {
     "haha", "hahaha", "lol", "lmao", "yay", "yes", "yeah", "awesome", "great", "good",
     "love", "loved", "like", "nice", "sweet", "amazing", "happy", "glad", "excited",
     "fun", "cool", "sure", "definitely", "totally", "thanks", "thank", "appreciate",
-    "miss", "missed", "cute", "adorable", "best", "perfect",
+    "miss", "missed", "cute", "adorable", "best", "perfect", "pretty", "handsome",
+    "goodnight", "morning", "wish", "enjoyed",
 }
+
+_ROMANTIC_AND_MEETUP_PHRASES = (
+    "hang out", "grab coffee", "get coffee", "go out", "with you", "see you",
+    "miss you", "next week", "this weekend", "free tonight", "free tomorrow",
+    "count me in", "would love", "i'd love", "let's meet", "lets meet", "dinner",
+    "facetime", "call me", "goodnight", "sweet dreams", "cant wait", "can't wait",
+)
 
 _NEGATIVE_OR_DRY_CUES = {
     "k", "kk", "ok", "okay", "meh", "nah", "nope", "busy", "later", "whatever",
@@ -32,7 +40,7 @@ _NEGATIVE_OR_DRY_CUES = {
     "sorry", "ugh", "bad", "hate", "boring",
 }
 
-_WARM_EMOJI_CHARS = set("😊😁😄😂🤣😍🥰😘❤️💕💖✨🙌🎉👍🥳😌🤗😉")
+_WARM_EMOJI_CHARS = set("😊😁😄😂🤣😍🥰😘❤️💕💖💗💓💘✨🙌🎉👍🥳😌🤗😉🥺👉👈")
 _SESSION_GAP_SECONDS = 4 * 3600
 
 
@@ -41,12 +49,15 @@ class RapportReport:
     overall_score: float
     confidence: str
     verdict: str
+    confession_readiness: str
     interpretation: str
     lsm_score: float
     reciprocity_score: float
     bids_score: float
     latency_score: float
     warmth_score: float
+    green_flags: list[str]
+    caution_flags: list[str]
     details: dict[str, object]
 
     def to_dict(self) -> dict[str, object]:
@@ -86,7 +97,15 @@ def _compute_reciprocity(
     your_msgs = [m for m in messages if m.sender == your_name]
     friend_msgs = [m for m in messages if m.sender == friend_name]
     if not your_msgs or not friend_msgs:
-        return 0.0, {"your_initiations": 0, "friend_initiations": 0, "word_ratio": 0.0}
+        return 0.0, {
+            "your_initiations": 0,
+            "friend_initiations": 0,
+            "friend_initiation_share": 0.0,
+            "your_avg_words": 0.0,
+            "friend_avg_words": 0.0,
+            "word_ratio": 0.0,
+            "friend_one_word_rate": 0.0,
+        }
 
     your_init = 0
     friend_init = 0
@@ -101,16 +120,17 @@ def _compute_reciprocity(
 
     total_init = your_init + friend_init
     friend_init_share = (friend_init / total_init) if total_init > 0 else 0.5
-    # Best when initiation share is balanced (~0.35 to 0.65); penalized when friend rarely initiates
     init_score = _clamp(100.0 - abs(friend_init_share - 0.5) * 160.0)
 
     your_avg_words = sum(len(_tokenize(m.message)) for m in your_msgs) / len(your_msgs)
     friend_avg_words = sum(len(_tokenize(m.message)) for m in friend_msgs) / len(friend_msgs)
     word_ratio = (friend_avg_words / your_avg_words) if your_avg_words > 0 else 1.0
-    # Ideal ratio near 1.0; dry 0.2x replies score low
-    volume_score = _clamp(min(word_ratio, 1.2) / 1.0 * 100.0) if word_ratio < 1.0 else _clamp(100.0 - (word_ratio - 1.0) * 25.0)
+    volume_score = (
+        _clamp(min(word_ratio, 1.2) * 100.0)
+        if word_ratio < 1.0
+        else _clamp(100.0 - (word_ratio - 1.0) * 25.0)
+    )
 
-    # Penalize chronic 1-word replies
     dry_rate = sum(1 for m in friend_msgs if len(_tokenize(m.message)) <= 1) / len(friend_msgs)
     dry_penalty = dry_rate * 35.0
 
@@ -132,11 +152,10 @@ def _compute_bids(
     """Evaluate Gottman-style bids: question reciprocity and turning toward your questions."""
     friend_msgs = [m for m in messages if m.sender == friend_name]
     if not friend_msgs:
-        return 0.0, {"friend_question_rate": 0.0, "bid_turn_toward_rate": 0.0}
+        return 0.0, {"friend_question_rate": 0.0, "your_bids_measured": 0, "bid_turn_toward_rate": 0.0}
 
     friend_questions = sum(1 for m in friend_msgs if "?" in m.message)
     friend_q_rate = friend_questions / len(friend_msgs)
-    # ~15-35% questions is healthy conversational engagement
     q_score = _clamp((friend_q_rate / 0.20) * 100.0)
 
     your_bids = 0
@@ -150,7 +169,6 @@ def _compute_bids(
                 turned_toward += 1
 
     turn_rate = (turned_toward / your_bids) if your_bids > 0 else 0.5
-    # Gottman benchmark: ~86% for thriving dyads vs ~33% for distressed
     turn_score = _clamp((turn_rate / 0.85) * 100.0)
 
     score = round(0.5 * q_score + 0.5 * turn_score, 1)
@@ -170,7 +188,6 @@ def _compute_latency(
         return 50.0, {"median_reply_minutes": None, "latency_trend": "insufficient_data"}
 
     med = float(median(latencies))
-    # <= 5 min => ~100, 30 min => ~75, 120 min => ~45, 480+ min => ~15
     if med <= 5.0:
         speed_score = 100.0
     elif med <= 30.0:
@@ -201,29 +218,39 @@ def _compute_latency(
 
 
 def _compute_warmth(friend_msgs: list[ChatMessage]) -> tuple[float, dict[str, object]]:
-    """Measure Gottman-inspired positivity/warmth cues vs dry/negative cues."""
+    """Measure Gottman-inspired positivity/warmth and romantic/meetup cues vs dry cues."""
     if not friend_msgs:
-        return 0.0, {"positive_cues": 0, "dry_or_negative_cues": 0, "emoji_messages": 0}
+        return 0.0, {
+            "positive_cues": 0,
+            "meetup_or_warm_phrases": 0,
+            "dry_or_negative_cues": 0,
+            "emoji_messages": 0,
+            "exclamation_messages": 0,
+            "positivity_ratio": 0.0,
+        }
 
     pos_hits = 0
+    phrase_hits = 0
     neg_hits = 0
     emoji_msgs = 0
     excl_msgs = 0
     for msg in friend_msgs:
+        lower_text = msg.message.lower()
         tokens = _tokenize(msg.message)
         pos_hits += sum(1 for t in tokens if t in _POSITIVE_CUES)
+        phrase_hits += sum(1 for phrase in _ROMANTIC_AND_MEETUP_PHRASES if phrase in lower_text)
         neg_hits += sum(1 for t in tokens if t in _NEGATIVE_OR_DRY_CUES)
         if any(ch in _WARM_EMOJI_CHARS for ch in msg.message):
             emoji_msgs += 1
         if "!" in msg.message:
             excl_msgs += 1
 
-    warm_total = pos_hits + emoji_msgs + 0.5 * excl_msgs
+    warm_total = pos_hits + (phrase_hits * 1.5) + emoji_msgs + (0.5 * excl_msgs)
     ratio = (warm_total + 1.0) / (neg_hits + 1.0)
-    # Gottman's 5:1 benchmark -> 5.0 ratio maps near 90-100; <= 1.0 maps low
     score = _clamp((ratio / 5.0) * 90.0 + min(10.0, (emoji_msgs / len(friend_msgs)) * 40.0))
     return round(score, 1), {
         "positive_cues": pos_hits,
+        "meetup_or_warm_phrases": phrase_hits,
         "dry_or_negative_cues": neg_hits,
         "emoji_messages": emoji_msgs,
         "exclamation_messages": excl_msgs,
@@ -231,10 +258,55 @@ def _compute_warmth(friend_msgs: list[ChatMessage]) -> tuple[float, dict[str, ob
     }
 
 
+def _build_flags(
+    lsm: float,
+    rec_details: dict[str, object],
+    bid_details: dict[str, object],
+    lat_details: dict[str, object],
+    warm_details: dict[str, object],
+) -> tuple[list[str], list[str]]:
+    green: list[str] = []
+    caution: list[str] = []
+
+    if lsm >= 75:
+        green.append("Strong unconscious linguistic style matching (high psychological rapport)")
+    if float(rec_details.get("friend_initiation_share", 0)) >= 0.38:
+        green.append("They regularly initiate conversations on their own")
+    elif float(rec_details.get("friend_initiation_share", 0)) < 0.25 and (
+        int(rec_details.get("your_initiations", 0)) + int(rec_details.get("friend_initiations", 0)) >= 3
+    ):
+        caution.append("You initiate most conversations (<25% initiated by them)")
+
+    if float(rec_details.get("friend_one_word_rate", 0)) >= 0.35:
+        caution.append("High rate of 1-word / dry replies")
+    elif float(rec_details.get("word_ratio", 0)) >= 0.85:
+        green.append("Balanced message length and conversational investment")
+
+    if float(bid_details.get("bid_turn_toward_rate", 0)) >= 0.75:
+        green.append("Consistently turns toward your questions with thoughtful replies")
+    elif float(bid_details.get("friend_question_rate", 0)) < 0.08:
+        caution.append("Rarely asks questions back to keep the conversation going")
+
+    med = lat_details.get("median_reply_minutes")
+    if med is not None and float(med) <= 15.0:
+        green.append(f"Fast median reply time ({med} min)")
+    if lat_details.get("latency_trend") == "faster":
+        green.append("Reply speed has gotten faster over time")
+    elif lat_details.get("latency_trend") == "slower":
+        caution.append("Reply latency has slowed down noticeably over time")
+
+    if int(warm_details.get("meetup_or_warm_phrases", 0)) >= 1:
+        green.append("Uses warm, affectionate, or future-meetup language")
+    if int(warm_details.get("emoji_messages", 0)) >= 1 and float(warm_details.get("positivity_ratio", 0)) >= 3.0:
+        green.append("High warmth & positivity ratio (Gottman 5:1+ range)")
+
+    return green, caution
+
+
 def analyze_rapport(
     messages: list[ChatMessage], your_name: str, friend_name: str
 ) -> RapportReport:
-    """Compute a multi-dimensional psychological rapport & interest report."""
+    """Compute a multi-dimensional psychological rapport & romantic compatibility report."""
     your_msgs = [m for m in messages if m.sender == your_name]
     friend_msgs = [m for m in messages if m.sender == friend_name]
     pair_count = len(your_msgs) + len(friend_msgs)
@@ -257,35 +329,50 @@ def analyze_rapport(
     else:
         confidence = "high"
 
-    if overall >= 72:
-        verdict = "Strong mutual interest & rapport"
+    green_flags, caution_flags = _build_flags(lsm, rec_details, bid_details, lat_details, warm_details)
+
+    if overall >= 74 and len(caution_flags) <= 1:
+        verdict = "Strong mutual interest & romantic rapport"
+        confession_readiness = "Green Light — Strong Mutual Signals"
         interpretation = (
-            "High linguistic matching, balanced conversational effort, and responsive engagement "
-            "suggest genuine interest and psychological comfort."
+            "High linguistic matching, balanced initiation, active bid-turning, and warm language "
+            "align with strong mutual interest. Good moment to suggest a 1-on-1 hangout or be direct."
         )
-    elif overall >= 52:
-        verdict = "Moderate / mixed engagement"
+    elif overall >= 58:
+        verdict = "Warm & promising, with room to build momentum"
+        confession_readiness = "Warm — Test with a 1-on-1 Invite First"
         interpretation = (
-            "Some positive signals are present, but reciprocity, question-asking, or response "
-            "consistency is uneven. Look at the dimension breakdown before reading too much into it."
+            "Positive engagement is there, though some dimensions (initiation, question reciprocity, "
+            "or warmth) are moderate. Suggest a low-pressure 1-on-1 meetup before a big confession."
+        )
+    elif overall >= 42:
+        verdict = "Mixed / friendly or asymmetric signals"
+        confession_readiness = "Caution — Signals Look Mixed"
+        interpretation = (
+            "Polite or friendly engagement, but mutual investment and romantic/meetup cues are uneven. "
+            "Check the caution flags below before confessing."
         )
     else:
-        verdict = "Low reciprocity / asymmetric investment"
+        verdict = "Low reciprocity / one-sided investment"
+        confession_readiness = "Hold Off — Low Reciprocity"
         interpretation = (
-            "Conversation effort appears noticeably one-sided (short replies, low question "
-            "reciprocity, or slowing response times)."
+            "Conversation effort is heavily one-sided (short replies, low question reciprocity, or "
+            "slowing response times). Holding off on a confession is recommended."
         )
 
     return RapportReport(
         overall_score=overall,
         confidence=confidence,
         verdict=verdict,
+        confession_readiness=confession_readiness,
         interpretation=interpretation,
         lsm_score=lsm,
         reciprocity_score=reciprocity,
         bids_score=bids,
         latency_score=latency,
         warmth_score=warmth,
+        green_flags=green_flags,
+        caution_flags=caution_flags,
         details={
             **rec_details,
             **bid_details,

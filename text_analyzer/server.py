@@ -10,6 +10,7 @@ from text_analyzer.parser import parse_chat_lines
 from text_analyzer.psychology import analyze_rapport
 from text_analyzer.stats import compute_daily_stats, summarize_chat
 
+_PUBLIC_DIR = Path(__file__).resolve().parent.parent / "public"
 _WEB_DIR = Path(__file__).resolve().parent / "web"
 
 
@@ -67,7 +68,9 @@ class AnalyzerRequestHandler(BaseHTTPRequestHandler):
 
     def do_GET(self) -> None:  # noqa: N802
         if self.path in ("/", "/index.html"):
-            index_file = _WEB_DIR / "index.html"
+            index_file = _PUBLIC_DIR / "index.html"
+            if not index_file.is_file():
+                index_file = _WEB_DIR / "index.html"
             data = index_file.read_bytes()
             self.send_response(HTTPStatus.OK)
             self.send_header("Content-Type", "text/html; charset=utf-8")

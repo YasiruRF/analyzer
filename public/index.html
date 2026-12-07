@@ -1,0 +1,579 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Text Analyzer — Rapport & Compatibility</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #000000;
+      --surface: rgba(28, 28, 30, 0.72);
+      --surface-elevated: rgba(44, 44, 46, 0.68);
+      --hairline: rgba(255, 255, 255, 0.10);
+      --text: #f5f5f7;
+      --secondary: #a1a1a6;
+      --tertiary: #6e6e73;
+      --blue: #0a84ff;
+      --green: #30d158;
+      --amber: #ff9f0a;
+      --red: #ff453a;
+      --pink: #ff375f;
+      --radius-lg: 22px;
+      --radius-md: 16px;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    * { box-sizing: border-box; -webkit-font-smoothing: antialiased; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", sans-serif;
+      background:
+        radial-gradient(60rem 36rem at 15% -10%, rgba(10, 132, 255, 0.16), transparent 65%),
+        radial-gradient(48rem 32rem at 90% 0%, rgba(255, 55, 95, 0.12), transparent 60%),
+        var(--bg);
+      color: var(--text);
+      line-height: 1.47;
+    }
+
+    .shell {
+      width: min(1080px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: max(28px, env(safe-area-inset-top)) 0 64px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+
+    .kicker {
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--pink);
+    }
+
+    h1 {
+      margin: 4px 0 6px;
+      font-size: clamp(28px, 4vw, 40px);
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1.08;
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--secondary);
+      font-size: 15px;
+      max-width: 62ch;
+    }
+
+    .privacy-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: var(--surface);
+      backdrop-filter: blur(20px) saturate(180%);
+      -webkit-backdrop-filter: blur(20px) saturate(180%);
+      border: 1px solid var(--hairline);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--secondary);
+      white-space: nowrap;
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 8px rgba(48, 209, 88, 0.65);
+    }
+
+    .glass {
+      background: var(--surface);
+      backdrop-filter: blur(24px) saturate(180%);
+      -webkit-backdrop-filter: blur(24px) saturate(180%);
+      border: 1px solid var(--hairline);
+      border-radius: var(--radius-lg);
+      padding: 22px;
+      transition: transform 0.25s var(--ease), border-color 0.25s var(--ease);
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    .dropzone {
+      border: 1.5px dashed rgba(255, 255, 255, 0.18);
+      border-radius: var(--radius-md);
+      padding: 22px 18px;
+      text-align: center;
+      cursor: pointer;
+      background: rgba(255, 255, 255, 0.02);
+      transition: border-color 0.2s var(--ease), background 0.2s var(--ease);
+    }
+
+    .dropzone:hover, .dropzone.dragover {
+      border-color: var(--blue);
+      background: rgba(10, 132, 255, 0.08);
+    }
+
+    .dropzone strong { font-size: 15px; font-weight: 600; display: block; }
+    .dropzone p { margin: 6px 0 0; font-size: 13px; color: var(--secondary); }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    button {
+      appearance: none;
+      border: 1px solid var(--hairline);
+      border-radius: 12px;
+      padding: 10px 16px;
+      font: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      background: var(--surface-elevated);
+      color: var(--text);
+      cursor: pointer;
+      transition: transform 0.15s var(--ease), background 0.15s var(--ease), opacity 0.15s var(--ease);
+    }
+
+    button:active { transform: scale(0.98); }
+    button:hover:not(:disabled) { background: rgba(68, 68, 72, 0.8); }
+    button.primary {
+      background: var(--blue);
+      border-color: transparent;
+      color: #ffffff;
+    }
+    button.primary:hover:not(:disabled) { background: #2693ff; }
+    button:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .field-stack { display: grid; gap: 14px; align-content: space-between; }
+    label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--secondary);
+      margin-bottom: 6px;
+    }
+
+    select {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--hairline);
+      background: rgba(18, 18, 20, 0.9);
+      color: var(--text);
+      font: inherit;
+      font-size: 14px;
+      outline: none;
+    }
+
+    select:focus { border-color: var(--blue); }
+
+    .error {
+      margin-top: 12px;
+      color: var(--red);
+      font-size: 13px;
+      display: none;
+    }
+
+    .results { display: none; animation: fadeIn 0.35s var(--ease); }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .hero {
+      display: grid;
+      grid-template-columns: 220px 1fr;
+      gap: 24px;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .ring-wrap {
+      position: relative;
+      width: 180px;
+      height: 180px;
+      margin: 0 auto;
+      display: grid;
+      place-items: center;
+    }
+
+    .ring-wrap svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      transform: rotate(-90deg);
+    }
+
+    .ring-center { text-align: center; }
+    .ring-score { font-size: 46px; font-weight: 700; letter-spacing: -0.04em; line-height: 1; }
+    .ring-sub { font-size: 11px; color: var(--secondary); text-transform: uppercase; letter-spacing: 0.08em; margin-top: 6px; }
+
+    .readiness-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 10px;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid var(--hairline);
+    }
+
+    .verdict { margin: 0 0 8px; font-size: clamp(20px, 2.5vw, 24px); font-weight: 700; letter-spacing: -0.02em; }
+    .interp { margin: 0 0 16px; color: var(--secondary); font-size: 14px; }
+
+    .meta-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+    .meta-pill {
+      font-size: 12px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--hairline);
+      color: var(--secondary);
+    }
+    .meta-pill strong { color: var(--text); }
+
+    .flags-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .flag-list {
+      margin: 10px 0 0;
+      padding-left: 18px;
+      font-size: 13px;
+      color: var(--secondary);
+      display: grid;
+      gap: 6px;
+    }
+
+    .dims {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .dim-card { padding: 18px; border-radius: var(--radius-md); }
+    .dim-title { font-size: 12px; font-weight: 600; color: var(--secondary); min-height: 34px; }
+    .dim-val { font-size: 28px; font-weight: 700; letter-spacing: -0.03em; margin: 6px 0 10px; }
+    .bar { height: 6px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: inherit; transition: width 0.5s var(--ease); }
+    .dim-sub { margin-top: 10px; font-size: 12px; color: var(--secondary); }
+
+    .chart-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
+    canvas { width: 100%; height: 220px; display: block; margin-top: 12px; }
+
+    @media (max-width: 900px) {
+      .controls, .hero, .flags-grid { grid-template-columns: 1fr; }
+      .dims { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 560px) {
+      .shell { width: calc(100% - 20px); }
+      .glass { padding: 16px; border-radius: 18px; }
+      .dims { grid-template-columns: 1fr; }
+      .btn-row button { flex: 1 1 auto; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <div>
+        <div class="kicker">Communication Psychology Engine</div>
+        <h1>Text Analyzer</h1>
+        <p class="subtitle">Measure romantic rapport, Linguistic Style Matching, Gottman bids, and reply-latency trends before you make a move.</p>
+      </div>
+      <div class="privacy-pill"><span class="dot"></span> Processed Locally · Zero Storage</div>
+    </header>
+
+    <section class="controls">
+      <div class="glass">
+        <div class="dropzone" id="dropzone">
+          <strong>Drop exported WhatsApp chat (.txt)</strong>
+          <p id="fileStatus">Supports 12h/24h, 2/4-digit years, bracketed timestamps, and multi-line messages.</p>
+          <input type="file" id="fileInput" accept=".txt,text/plain" hidden />
+        </div>
+        <div class="btn-row">
+          <button type="button" id="chooseBtn">Choose .txt File</button>
+          <button type="button" id="sampleBtn">Load Sample Chat</button>
+        </div>
+        <div class="error" id="errorBox"></div>
+      </div>
+
+      <div class="glass field-stack">
+        <div>
+          <label for="youSelect">Your Name</label>
+          <select id="youSelect"></select>
+        </div>
+        <div>
+          <label for="friendSelect">Their Name</label>
+          <select id="friendSelect"></select>
+        </div>
+        <button type="button" class="primary" id="analyzeBtn" disabled>Analyze Compatibility</button>
+      </div>
+    </section>
+
+    <section class="results" id="results">
+      <div class="glass hero">
+        <div class="ring-wrap">
+          <svg viewBox="0 0 120 120">
+            <circle cx="60" cy="60" r="52" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="10" />
+            <circle id="ringArc" cx="60" cy="60" r="52" fill="none" stroke="#30d158" stroke-width="10"
+              stroke-linecap="round" stroke-dasharray="326.73" stroke-dashoffset="326.73"
+              style="transition: stroke-dashoffset 0.7s var(--ease), stroke 0.3s ease;" />
+          </svg>
+          <div class="ring-center">
+            <div class="ring-score" id="overallScore">--</div>
+            <div class="ring-sub">Rapport / 100</div>
+          </div>
+        </div>
+        <div>
+          <div class="readiness-tag" id="readinessTag">--</div>
+          <h2 class="verdict" id="verdictText">--</h2>
+          <p class="interp" id="interpText">--</p>
+          <div class="meta-pills">
+            <span class="meta-pill">Confidence: <strong id="confidenceBadge">--</strong></span>
+            <span class="meta-pill">Messages: <strong id="msgCount">--</strong></span>
+            <span class="meta-pill">Median Reply: <strong id="medianReply">--</strong></span>
+            <span class="meta-pill">Latency Trend: <strong id="latencyTrend">--</strong></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flags-grid">
+        <div class="glass">
+          <strong style="color:var(--green);font-size:14px;">Green Flags Detected</strong>
+          <ul class="flag-list" id="greenFlags"></ul>
+        </div>
+        <div class="glass">
+          <strong style="color:var(--amber);font-size:14px;">Caution / Mixed Signals</strong>
+          <ul class="flag-list" id="cautionFlags"></ul>
+        </div>
+      </div>
+
+      <div class="dims" id="dimsGrid"></div>
+
+      <div class="glass">
+        <div class="chart-head">
+          <strong style="font-size:15px;">Daily Message Activity</strong>
+          <span style="font-size:12px;color:var(--secondary);">Blue = You · Green = Them</span>
+        </div>
+        <canvas id="dailyChart" width="900" height="220"></canvas>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const SAMPLE_CHAT = [
+      "3/1/26, 10:02 AM - Alex: Hey! Did you survive that morning lecture?",
+      "3/1/26, 10:04 AM - Sam: Barely 😂 I needed two coffees just to function. How was yours?",
+      "3/1/26, 10:06 AM - Alex: Honestly same, the slides were endless. Are you free for lunch later?",
+      "3/1/26, 10:08 AM - Sam: Yes! I'd love that, let's meet at 12:30 by the quad?",
+      "3/2/26, 7:15 PM - Sam: Hey! Just saw that movie trailer you mentioned, it looks so good!",
+      "3/2/26, 7:18 PM - Alex: Right?! We definitely have to go see it this weekend!",
+      "3/2/26, 7:19 PM - Sam: Count me in! Saturday evening works great for me 😊",
+      "3/3/26, 9:10 AM - Alex: Morning! Good luck with your presentation today!",
+      "3/3/26, 9:12 AM - Sam: Thank you so much!! That really means a lot, I'll text you right after!"
+    ].join("\n");
+
+    let currentChatText = "";
+    const dropzone = document.getElementById("dropzone");
+    const fileInput = document.getElementById("fileInput");
+    const fileStatus = document.getElementById("fileStatus");
+    const youSelect = document.getElementById("youSelect");
+    const friendSelect = document.getElementById("friendSelect");
+    const analyzeBtn = document.getElementById("analyzeBtn");
+    const errorBox = document.getElementById("errorBox");
+    const resultsEl = document.getElementById("results");
+
+    function showError(msg) {
+      errorBox.textContent = msg;
+      errorBox.style.display = msg ? "block" : "none";
+    }
+
+    function scoreColor(val) {
+      if (val >= 72) return "var(--green)";
+      if (val >= 52) return "var(--amber)";
+      return "var(--red)";
+    }
+
+    async function loadChatText(text, label) {
+      showError("");
+      currentChatText = text;
+      fileStatus.textContent = label;
+      const res = await fetch("/api/participants", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ chat_text: text })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showError(data.error || "Could not parse chat.");
+        analyzeBtn.disabled = true;
+        return;
+      }
+      youSelect.innerHTML = "";
+      friendSelect.innerHTML = "";
+      data.participants.forEach((p, idx) => {
+        youSelect.add(new Option(`${p.name} (${p.count} msgs)`, p.name));
+        friendSelect.add(new Option(`${p.name} (${p.count} msgs)`, p.name));
+        if (idx === 1) friendSelect.selectedIndex = 1;
+      });
+      analyzeBtn.disabled = data.participants.length < 2;
+      if (data.participants.length >= 2) await runAnalysis();
+    }
+
+    async function runAnalysis() {
+      showError("");
+      const res = await fetch("/api/analyze", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          chat_text: currentChatText,
+          your_name: youSelect.value,
+          friend_name: friendSelect.value
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showError(data.error || "Analysis failed.");
+        return;
+      }
+      renderResults(data);
+    }
+
+    function renderResults(data) {
+      const r = data.rapport;
+      const d = r.details;
+      resultsEl.style.display = "block";
+
+      const color = scoreColor(r.overall_score);
+      const scoreEl = document.getElementById("overallScore");
+      scoreEl.textContent = r.overall_score;
+      scoreEl.style.color = color;
+
+      const circumference = 2 * Math.PI * 52;
+      const arc = document.getElementById("ringArc");
+      arc.style.stroke = color;
+      arc.style.strokeDashoffset = circumference * (1 - r.overall_score / 100);
+
+      const tag = document.getElementById("readinessTag");
+      tag.textContent = r.confession_readiness;
+      tag.style.color = color;
+
+      document.getElementById("verdictText").textContent = r.verdict;
+      document.getElementById("interpText").textContent = r.interpretation;
+      document.getElementById("confidenceBadge").textContent = r.confidence.toUpperCase();
+      document.getElementById("msgCount").textContent = d.messages_analyzed;
+      document.getElementById("medianReply").textContent =
+        d.median_reply_minutes !== null ? `${d.median_reply_minutes} min` : "N/A";
+      document.getElementById("latencyTrend").textContent = d.latency_trend;
+
+      const renderList = (id, items, emptyText) => {
+        const el = document.getElementById(id);
+        el.innerHTML = items.length
+          ? items.map(item => `<li>${item}</li>`).join("")
+          : `<li style="list-style:none;margin-left:-18px;color:var(--tertiary);">${emptyText}</li>`;
+      };
+      renderList("greenFlags", r.green_flags || [], "No strong green flags stood out in this sample.");
+      renderList("cautionFlags", r.caution_flags || [], "No major caution flags detected.");
+
+      const dims = [
+        { title: "Linguistic Style Matching", val: r.lsm_score, sub: "Pennebaker function-word sync" },
+        { title: "Reciprocity & Effort", val: r.reciprocity_score, sub: `Init: ${Math.round((d.friend_initiation_share || 0) * 100)}% · Words: ${d.word_ratio}x` },
+        { title: "Bids & Questions", val: r.bids_score, sub: `Turned toward: ${Math.round((d.bid_turn_toward_rate || 0) * 100)}%` },
+        { title: "Response Latency", val: r.latency_score, sub: `Median: ${d.median_reply_minutes ?? "—"} min (${d.latency_trend})` },
+        { title: "Warmth & Positivity", val: r.warmth_score, sub: `Ratio: ${d.positivity_ratio} · Emojis: ${d.emoji_messages}` }
+      ];
+
+      document.getElementById("dimsGrid").innerHTML = dims.map(item => `
+        <div class="glass dim-card">
+          <div class="dim-title">${item.title}</div>
+          <div class="dim-val" style="color:${scoreColor(item.val)}">${item.val}</div>
+          <div class="bar"><div class="bar-fill" style="width:${item.val}%;background:${scoreColor(item.val)}"></div></div>
+          <div class="dim-sub">${item.sub}</div>
+        </div>
+      `).join("");
+
+      drawChart(data.daily_stats);
+    }
+
+    function drawChart(daily) {
+      const canvas = document.getElementById("dailyChart");
+      const ctx = canvas.getContext("2d");
+      const w = canvas.width, h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+      if (!daily.length) return;
+
+      const maxVal = Math.max(1, ...daily.flatMap(d => [d.your_messages, d.friend_messages]));
+      const pad = 34;
+      const plotW = w - pad * 2, plotH = h - pad * 2;
+      ctx.strokeStyle = "rgba(255,255,255,0.12)";
+      ctx.beginPath();
+      ctx.moveTo(pad, pad); ctx.lineTo(pad, h - pad); ctx.lineTo(w - pad, h - pad);
+      ctx.stroke();
+
+      const drawSeries = (key, color) => {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 3;
+        ctx.lineJoin = "round";
+        ctx.beginPath();
+        daily.forEach((d, i) => {
+          const x = pad + (daily.length === 1 ? plotW / 2 : (i / (daily.length - 1)) * plotW);
+          const y = h - pad - (d[key] / maxVal) * plotH;
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+      };
+      drawSeries("your_messages", "#0a84ff");
+      drawSeries("friend_messages", "#30d158");
+    }
+
+    document.getElementById("chooseBtn").addEventListener("click", () => fileInput.click());
+    dropzone.addEventListener("click", () => fileInput.click());
+    dropzone.addEventListener("dragover", e => { e.preventDefault(); dropzone.classList.add("dragover"); });
+    dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
+    dropzone.addEventListener("drop", async e => {
+      e.preventDefault();
+      dropzone.classList.remove("dragover");
+      const file = e.dataTransfer.files[0];
+      if (file) await loadChatText(await file.text(), `Loaded: ${file.name}`);
+    });
+    fileInput.addEventListener("change", async () => {
+      const file = fileInput.files[0];
+      if (file) await loadChatText(await file.text(), `Loaded: ${file.name}`);
+    });
+    document.getElementById("sampleBtn").addEventListener("click", () => loadChatText(SAMPLE_CHAT, "Loaded: Sample Conversation"));
+    analyzeBtn.addEventListener("click", runAnalysis);
+  </script>
+</body>
+</html>
