@@ -121,6 +121,12 @@ def test_server_endpoints_and_payload():
         server.server_close()
 
 
+def test_vercel_entrypoint_exports_handler():
+    from api.index import handler
+
+    assert handler is AnalyzerRequestHandler
+
+
 def test_cli_end_to_end_with_plots(tmp_path: Path):
     chat_file = tmp_path / "sample_chat.txt"
     chat_file.write_text(

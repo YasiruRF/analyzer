@@ -49,8 +49,8 @@ Open `http://127.0.0.1:8000` in your browser, drop an exported WhatsApp `.txt` f
 # Rapport Index + daily activity summary + PNG charts
 python -m text_analyzer path/to/chat.txt --you "Alice" --friend "Bob" --save-plots plots/
 
-# Optional: install NLP/ML extras for --sentiment and --train-model
-pip install -r requirements.txt
+# Optional: install NLP/ML extras for --sentiment, --save-plots, and --train-model
+pip install -r requirements-ml.txt
 python -m text_analyzer path/to/chat.txt --you "Alice" --friend "Bob" --sentiment --train-model
 ```
 
