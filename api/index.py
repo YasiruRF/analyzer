@@ -1,3 +1,5 @@
-from text_analyzer.server import AnalyzerRequestHandler as handler
+from text_analyzer.server import AnalyzerRequestHandler
 
-__all__ = ["handler"]
+
+class handler(AnalyzerRequestHandler):
+    """Vercel Python serverless entrypoint."""
