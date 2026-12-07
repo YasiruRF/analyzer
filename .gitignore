@@ -1,0 +1,9 @@
+*.txt
+!requirements.txt
+__pycache__/
+*.py[cod]
+.pytest_cache/
+plots/
+.env
+.vscode/
+.DS_Store
