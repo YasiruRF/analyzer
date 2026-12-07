@@ -63,11 +63,16 @@ def main(argv: list[str] | None = None) -> int:
     if summary["avg_response_minutes"] is not None:
         print(f"Average {args.friend} response time: {summary['avg_response_minutes']:.2f} min")
 
-    print(f"\nRapport Index: {rapport.overall_score}/100 ({rapport.confidence} confidence)")
+    print(f"\nRapport Index: {rapport.overall_score}/100 | Romantic Escalation: {rapport.romantic_signal_score}/100 ({rapport.confidence} confidence)")
+    print(f"Readiness: {rapport.confession_readiness}")
     print(f"Verdict: {rapport.verdict}")
     print(
-        f"  LSM: {rapport.lsm_score} | Reciprocity: {rapport.reciprocity_score} | "
+        f"  Rapport -> LSM: {rapport.lsm_score} | Reciprocity: {rapport.reciprocity_score} | "
         f"Bids: {rapport.bids_score} | Latency: {rapport.latency_score} | Warmth: {rapport.warmth_score}"
+    )
+    print(
+        f"  Romantic -> Dyadic: {rapport.dyadic_score} | Disclosure: {rapport.disclosure_score} | "
+        f"Chronemic: {rapport.chronemic_score} | Affinity: {rapport.affinity_score}"
     )
 
     if args.save_plots or args.show:

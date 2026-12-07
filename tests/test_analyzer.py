@@ -55,13 +55,20 @@ def test_stats_and_zero_division_safety():
     assert summary["avg_response_minutes"] == 15.0
 
 
-def test_psychology_rapport_distinguishes_mutual_vs_dry_chat():
-    mutual = [
-        ChatMessage(datetime(2024, 3, 1, 10, 0), "Alice", "Hey! How was your morning class?"),
-        ChatMessage(datetime(2024, 3, 1, 10, 2), "Bob", "It was great! I loved the lab, how was yours? 😊"),
-        ChatMessage(datetime(2024, 3, 1, 18, 0), "Bob", "Hey, are you free for coffee tomorrow?"),
-        ChatMessage(datetime(2024, 3, 1, 18, 3), "Alice", "Yes! I would love to grab coffee with you!"),
-        ChatMessage(datetime(2024, 3, 2, 9, 0), "Bob", "Awesome, see you at noon! Can't wait!"),
+def test_psychology_rapport_distinguishes_romantic_vs_platonic_vs_dry():
+    romantic = [
+        ChatMessage(datetime(2024, 3, 1, 22, 30), "Alice", "Hey! How was your morning class?"),
+        ChatMessage(datetime(2024, 3, 1, 22, 32), "Bob", "Honestly I feel like I only survived because of you 😊❤️ How was yours?"),
+        ChatMessage(datetime(2024, 3, 1, 22, 34), "Bob", "Wish you were here, let's grab coffee just us this weekend?"),
+        ChatMessage(datetime(2024, 3, 1, 22, 35), "Alice", "Yes! I would love to grab coffee with you!"),
+        ChatMessage(datetime(2024, 3, 2, 7, 15), "Bob", "Good morning! Can't wait to see you later 😘"),
+    ]
+    platonic = [
+        ChatMessage(datetime(2024, 3, 1, 13, 0), "Alice", "Hey! How was the lab today?"),
+        ChatMessage(datetime(2024, 3, 1, 13, 5), "Bob", "Pretty good bro! How did your quiz go? 😂"),
+        ChatMessage(datetime(2024, 3, 2, 14, 0), "Bob", "Dude are you guys coming to the study session?"),
+        ChatMessage(datetime(2024, 3, 2, 14, 5), "Alice", "Yeah I think everyone is going at 3!"),
+        ChatMessage(datetime(2024, 3, 3, 15, 0), "Bob", "Awesome thanks mate, see you guys there!"),
     ]
     dry = [
         ChatMessage(datetime(2024, 3, 1, 10, 0), "Alice", "Hey! How was your morning class today?"),
@@ -71,15 +78,16 @@ def test_psychology_rapport_distinguishes_mutual_vs_dry_chat():
         ChatMessage(datetime(2024, 3, 3, 11, 0), "Alice", "Let me know when you are free!"),
         ChatMessage(datetime(2024, 3, 3, 22, 0), "Bob", "k"),
     ]
-    r_mutual = analyze_rapport(mutual, "Alice", "Bob")
+    r_rom = analyze_rapport(romantic, "Alice", "Bob")
+    r_plat = analyze_rapport(platonic, "Alice", "Bob")
     r_dry = analyze_rapport(dry, "Alice", "Bob")
-    assert r_mutual.overall_score > r_dry.overall_score + 20.0
-    assert r_mutual.confidence == "low"
-    assert r_mutual.bids_score > r_dry.bids_score
-    assert len(r_mutual.green_flags) >= 2
-    assert len(r_dry.caution_flags) >= 1
-    assert "Green Light" in r_mutual.confession_readiness or "Warm" in r_mutual.confession_readiness
-    assert "Hold Off" in r_dry.confession_readiness or "Caution" in r_dry.confession_readiness
+
+    assert r_rom.overall_score > r_dry.overall_score + 20.0
+    assert r_rom.romantic_signal_score > r_plat.romantic_signal_score + 20.0
+    assert "Platonic" in r_plat.confession_readiness or "Hold Off" in r_plat.confession_readiness
+    assert "Green Light" in r_rom.confession_readiness or "Warm" in r_rom.confession_readiness
+    assert "Hold Off" in r_dry.confession_readiness
+    assert len(r_rom.citations) == 5
 
 
 def test_predict_outcome_uses_explicit_friend_baseline():

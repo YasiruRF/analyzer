@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>Text Analyzer — Rapport & Compatibility</title>
+  <title>Text Analyzer — Rapport &amp; Romantic Compatibility</title>
   <style>
     :root {
       color-scheme: dark;
@@ -32,14 +32,14 @@
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", sans-serif;
       background:
         radial-gradient(60rem 36rem at 15% -10%, rgba(10, 132, 255, 0.16), transparent 65%),
-        radial-gradient(48rem 32rem at 90% 0%, rgba(255, 55, 95, 0.12), transparent 60%),
+        radial-gradient(48rem 32rem at 90% 0%, rgba(255, 55, 95, 0.14), transparent 60%),
         var(--bg);
       color: var(--text);
       line-height: 1.47;
     }
 
     .shell {
-      width: min(1080px, calc(100% - 32px));
+      width: min(1100px, calc(100% - 32px));
       margin: 0 auto;
       padding: max(28px, env(safe-area-inset-top)) 0 64px;
     }
@@ -50,7 +50,7 @@
       justify-content: space-between;
       align-items: flex-end;
       gap: 16px;
-      margin-bottom: 28px;
+      margin-bottom: 26px;
     }
 
     .kicker {
@@ -73,7 +73,7 @@
       margin: 0;
       color: var(--secondary);
       font-size: 15px;
-      max-width: 62ch;
+      max-width: 64ch;
     }
 
     .privacy-pill {
@@ -107,7 +107,6 @@
       border: 1px solid var(--hairline);
       border-radius: var(--radius-lg);
       padding: 22px;
-      transition: transform 0.25s var(--ease), border-color 0.25s var(--ease);
     }
 
     .controls {
@@ -135,12 +134,7 @@
     .dropzone strong { font-size: 15px; font-weight: 600; display: block; }
     .dropzone p { margin: 6px 0 0; font-size: 13px; color: var(--secondary); }
 
-    .btn-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      margin-top: 14px;
-    }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
 
     button {
       appearance: none;
@@ -158,23 +152,12 @@
 
     button:active { transform: scale(0.98); }
     button:hover:not(:disabled) { background: rgba(68, 68, 72, 0.8); }
-    button.primary {
-      background: var(--blue);
-      border-color: transparent;
-      color: #ffffff;
-    }
+    button.primary { background: var(--blue); border-color: transparent; color: #ffffff; }
     button.primary:hover:not(:disabled) { background: #2693ff; }
     button:disabled { opacity: 0.4; cursor: not-allowed; }
 
     .field-stack { display: grid; gap: 14px; align-content: space-between; }
-    label {
-      display: block;
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--secondary);
-      margin-bottom: 6px;
-    }
-
+    label { display: block; font-size: 12px; font-weight: 600; color: var(--secondary); margin-bottom: 6px; }
     select {
       width: 100%;
       padding: 11px 12px;
@@ -186,15 +169,9 @@
       font-size: 14px;
       outline: none;
     }
-
     select:focus { border-color: var(--blue); }
 
-    .error {
-      margin-top: 12px;
-      color: var(--red);
-      font-size: 13px;
-      display: none;
-    }
+    .error { margin-top: 12px; color: var(--red); font-size: 13px; display: none; }
 
     .results { display: none; animation: fadeIn 0.35s var(--ease); }
     @keyframes fadeIn {
@@ -204,17 +181,22 @@
 
     .hero {
       display: grid;
-      grid-template-columns: 220px 1fr;
-      gap: 24px;
+      grid-template-columns: auto 1fr;
+      gap: 28px;
       align-items: center;
       margin-bottom: 16px;
     }
 
+    .rings-pair {
+      display: flex;
+      gap: 18px;
+      justify-content: center;
+    }
+
     .ring-wrap {
       position: relative;
-      width: 180px;
-      height: 180px;
-      margin: 0 auto;
+      width: 152px;
+      height: 152px;
       display: grid;
       place-items: center;
     }
@@ -228,13 +210,12 @@
     }
 
     .ring-center { text-align: center; }
-    .ring-score { font-size: 46px; font-weight: 700; letter-spacing: -0.04em; line-height: 1; }
-    .ring-sub { font-size: 11px; color: var(--secondary); text-transform: uppercase; letter-spacing: 0.08em; margin-top: 6px; }
+    .ring-score { font-size: 36px; font-weight: 700; letter-spacing: -0.04em; line-height: 1; }
+    .ring-sub { font-size: 10px; color: var(--secondary); text-transform: uppercase; letter-spacing: 0.08em; margin-top: 5px; }
 
     .readiness-tag {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
       padding: 5px 12px;
       border-radius: 999px;
       font-size: 12px;
@@ -258,6 +239,15 @@
     }
     .meta-pill strong { color: var(--text); }
 
+    .section-label {
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--secondary);
+      margin: 18px 0 10px 4px;
+    }
+
     .flags-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -274,16 +264,12 @@
       gap: 6px;
     }
 
-    .dims {
-      display: grid;
-      grid-template-columns: repeat(5, minmax(0, 1fr));
-      gap: 12px;
-      margin-bottom: 16px;
-    }
+    .dims-5 { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+    .dims-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
 
     .dim-card { padding: 18px; border-radius: var(--radius-md); }
     .dim-title { font-size: 12px; font-weight: 600; color: var(--secondary); min-height: 34px; }
-    .dim-val { font-size: 28px; font-weight: 700; letter-spacing: -0.03em; margin: 6px 0 10px; }
+    .dim-val { font-size: 26px; font-weight: 700; letter-spacing: -0.03em; margin: 6px 0 10px; }
     .bar { height: 6px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
     .bar-fill { height: 100%; border-radius: inherit; transition: width 0.5s var(--ease); }
     .dim-sub { margin-top: 10px; font-size: 12px; color: var(--secondary); }
@@ -291,15 +277,28 @@
     .chart-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
     canvas { width: 100%; height: 220px; display: block; margin-top: 12px; }
 
-    @media (max-width: 900px) {
+    .citations { margin-top: 16px; }
+    .citation-list {
+      margin: 10px 0 0;
+      padding-left: 18px;
+      font-size: 12px;
+      color: var(--secondary);
+      display: grid;
+      gap: 6px;
+    }
+    .citation-list strong { color: var(--text); }
+
+    @media (max-width: 960px) {
       .controls, .hero, .flags-grid { grid-template-columns: 1fr; }
-      .dims { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .dims-5, .dims-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
 
     @media (max-width: 560px) {
       .shell { width: calc(100% - 20px); }
       .glass { padding: 16px; border-radius: 18px; }
-      .dims { grid-template-columns: 1fr; }
+      .rings-pair { gap: 12px; }
+      .ring-wrap { width: 132px; height: 132px; }
+      .dims-5, .dims-4 { grid-template-columns: 1fr; }
       .btn-row button { flex: 1 1 auto; }
     }
   </style>
@@ -308,9 +307,9 @@
   <div class="shell">
     <header>
       <div>
-        <div class="kicker">Communication Psychology Engine</div>
+        <div class="kicker">Two-Axis Communication Psychology</div>
         <h1>Text Analyzer</h1>
-        <p class="subtitle">Measure romantic rapport, Linguistic Style Matching, Gottman bids, and reply-latency trends before you make a move.</p>
+        <p class="subtitle">Separates platonic friendliness from romantic escalation using peer-reviewed communication &amp; relationship science.</p>
       </div>
       <div class="privacy-pill"><span class="dot"></span> Processed Locally · Zero Storage</div>
     </header>
@@ -344,18 +343,34 @@
 
     <section class="results" id="results">
       <div class="glass hero">
-        <div class="ring-wrap">
-          <svg viewBox="0 0 120 120">
-            <circle cx="60" cy="60" r="52" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="10" />
-            <circle id="ringArc" cx="60" cy="60" r="52" fill="none" stroke="#30d158" stroke-width="10"
-              stroke-linecap="round" stroke-dasharray="326.73" stroke-dashoffset="326.73"
-              style="transition: stroke-dashoffset 0.7s var(--ease), stroke 0.3s ease;" />
-          </svg>
-          <div class="ring-center">
-            <div class="ring-score" id="overallScore">--</div>
-            <div class="ring-sub">Rapport / 100</div>
+        <div class="rings-pair">
+          <div class="ring-wrap">
+            <svg viewBox="0 0 120 120">
+              <circle cx="60" cy="60" r="50" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="10" />
+              <circle id="rapportArc" cx="60" cy="60" r="50" fill="none" stroke="#0a84ff" stroke-width="10"
+                stroke-linecap="round" stroke-dasharray="314.16" stroke-dashoffset="314.16"
+                style="transition: stroke-dashoffset 0.7s var(--ease), stroke 0.3s ease;" />
+            </svg>
+            <div class="ring-center">
+              <div class="ring-score" id="overallScore">--</div>
+              <div class="ring-sub">Rapport</div>
+            </div>
+          </div>
+
+          <div class="ring-wrap">
+            <svg viewBox="0 0 120 120">
+              <circle cx="60" cy="60" r="50" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="10" />
+              <circle id="romanticArc" cx="60" cy="60" r="50" fill="none" stroke="#ff375f" stroke-width="10"
+                stroke-linecap="round" stroke-dasharray="314.16" stroke-dashoffset="314.16"
+                style="transition: stroke-dashoffset 0.7s var(--ease), stroke 0.3s ease;" />
+            </svg>
+            <div class="ring-center">
+              <div class="ring-score" id="romanticScore">--</div>
+              <div class="ring-sub">Romantic</div>
+            </div>
           </div>
         </div>
+
         <div>
           <div class="readiness-tag" id="readinessTag">--</div>
           <h2 class="verdict" id="verdictText">--</h2>
@@ -364,7 +379,7 @@
             <span class="meta-pill">Confidence: <strong id="confidenceBadge">--</strong></span>
             <span class="meta-pill">Messages: <strong id="msgCount">--</strong></span>
             <span class="meta-pill">Median Reply: <strong id="medianReply">--</strong></span>
-            <span class="meta-pill">Latency Trend: <strong id="latencyTrend">--</strong></span>
+            <span class="meta-pill">Trend: <strong id="latencyTrend">--</strong></span>
           </div>
         </div>
       </div>
@@ -375,12 +390,16 @@
           <ul class="flag-list" id="greenFlags"></ul>
         </div>
         <div class="glass">
-          <strong style="color:var(--amber);font-size:14px;">Caution / Mixed Signals</strong>
+          <strong style="color:var(--amber);font-size:14px;">Caution / Platonic-Zone Signals</strong>
           <ul class="flag-list" id="cautionFlags"></ul>
         </div>
       </div>
 
-      <div class="dims" id="dimsGrid"></div>
+      <div class="section-label">Axis 1 — General Rapport &amp; Friendliness</div>
+      <div class="dims-5" id="rapportGrid"></div>
+
+      <div class="section-label">Axis 2 — Romantic Differentiation (Beyond Friendliness)</div>
+      <div class="dims-4" id="romanticGrid"></div>
 
       <div class="glass">
         <div class="chart-head">
@@ -389,6 +408,11 @@
         </div>
         <canvas id="dailyChart" width="900" height="220"></canvas>
       </div>
+
+      <div class="glass citations">
+        <strong style="font-size:14px;">Peer-Reviewed Research &amp; Books Cited</strong>
+        <ol class="citation-list" id="citationsList"></ol>
+      </div>
     </section>
   </div>
 
@@ -396,13 +420,13 @@
     const SAMPLE_CHAT = [
       "3/1/26, 10:02 AM - Alex: Hey! Did you survive that morning lecture?",
       "3/1/26, 10:04 AM - Sam: Barely 😂 I needed two coffees just to function. How was yours?",
-      "3/1/26, 10:06 AM - Alex: Honestly same, the slides were endless. Are you free for lunch later?",
-      "3/1/26, 10:08 AM - Sam: Yes! I'd love that, let's meet at 12:30 by the quad?",
-      "3/2/26, 7:15 PM - Sam: Hey! Just saw that movie trailer you mentioned, it looks so good!",
-      "3/2/26, 7:18 PM - Alex: Right?! We definitely have to go see it this weekend!",
-      "3/2/26, 7:19 PM - Sam: Count me in! Saturday evening works great for me 😊",
-      "3/3/26, 9:10 AM - Alex: Morning! Good luck with your presentation today!",
-      "3/3/26, 9:12 AM - Sam: Thank you so much!! That really means a lot, I'll text you right after!"
+      "3/1/26, 10:06 AM - Alex: Honestly same, the slides were endless. Are you free for coffee later?",
+      "3/1/26, 10:08 AM - Sam: Yes! I'd love that, let's meet at 12:30 just us?",
+      "3/2/26, 11:15 PM - Sam: Hey! Just saw that movie trailer you mentioned, wish you were here to watch it with me!",
+      "3/2/26, 11:17 PM - Alex: Honestly I feel like we'd laugh through the whole thing. Saturday evening?",
+      "3/2/26, 11:18 PM - Sam: Count me in! Can't wait 😊❤️",
+      "3/3/26, 7:40 AM - Alex: Good morning! Good luck with your presentation today!",
+      "3/3/26, 7:42 AM - Sam: Thank you so much!! That really means a lot, I'll call you right after!"
     ].join("\n");
 
     let currentChatText = "";
@@ -421,9 +445,20 @@
     }
 
     function scoreColor(val) {
-      if (val >= 72) return "var(--green)";
-      if (val >= 52) return "var(--amber)";
+      if (val >= 65) return "var(--green)";
+      if (val >= 45) return "var(--amber)";
       return "var(--red)";
+    }
+
+    function setRing(arcId, scoreId, val, customColor) {
+      const color = customColor || scoreColor(val);
+      const el = document.getElementById(scoreId);
+      el.textContent = val;
+      el.style.color = color;
+      const circumference = 2 * Math.PI * 50;
+      const arc = document.getElementById(arcId);
+      arc.style.stroke = color;
+      arc.style.strokeDashoffset = circumference * (1 - val / 100);
     }
 
     async function loadChatText(text, label) {
@@ -471,24 +506,28 @@
       renderResults(data);
     }
 
+    function renderCards(targetId, items) {
+      document.getElementById(targetId).innerHTML = items.map(item => `
+        <div class="glass dim-card">
+          <div class="dim-title">${item.title}</div>
+          <div class="dim-val" style="color:${scoreColor(item.val)}">${item.val}</div>
+          <div class="bar"><div class="bar-fill" style="width:${item.val}%;background:${scoreColor(item.val)}"></div></div>
+          <div class="dim-sub">${item.sub}</div>
+        </div>
+      `).join("");
+    }
+
     function renderResults(data) {
       const r = data.rapport;
       const d = r.details;
       resultsEl.style.display = "block";
 
-      const color = scoreColor(r.overall_score);
-      const scoreEl = document.getElementById("overallScore");
-      scoreEl.textContent = r.overall_score;
-      scoreEl.style.color = color;
-
-      const circumference = 2 * Math.PI * 52;
-      const arc = document.getElementById("ringArc");
-      arc.style.stroke = color;
-      arc.style.strokeDashoffset = circumference * (1 - r.overall_score / 100);
+      setRing("rapportArc", "overallScore", r.overall_score);
+      setRing("romanticArc", "romanticScore", r.romantic_signal_score, r.romantic_signal_score >= 60 ? "var(--pink)" : scoreColor(r.romantic_signal_score));
 
       const tag = document.getElementById("readinessTag");
       tag.textContent = r.confession_readiness;
-      tag.style.color = color;
+      tag.style.color = r.romantic_signal_score >= 60 && r.overall_score >= 65 ? "var(--green)" : "var(--amber)";
 
       document.getElementById("verdictText").textContent = r.verdict;
       document.getElementById("interpText").textContent = r.interpretation;
@@ -507,22 +546,24 @@
       renderList("greenFlags", r.green_flags || [], "No strong green flags stood out in this sample.");
       renderList("cautionFlags", r.caution_flags || [], "No major caution flags detected.");
 
-      const dims = [
+      renderCards("rapportGrid", [
         { title: "Linguistic Style Matching", val: r.lsm_score, sub: "Pennebaker function-word sync" },
         { title: "Reciprocity & Effort", val: r.reciprocity_score, sub: `Init: ${Math.round((d.friend_initiation_share || 0) * 100)}% · Words: ${d.word_ratio}x` },
         { title: "Bids & Questions", val: r.bids_score, sub: `Turned toward: ${Math.round((d.bid_turn_toward_rate || 0) * 100)}%` },
         { title: "Response Latency", val: r.latency_score, sub: `Median: ${d.median_reply_minutes ?? "—"} min (${d.latency_trend})` },
         { title: "Warmth & Positivity", val: r.warmth_score, sub: `Ratio: ${d.positivity_ratio} · Emojis: ${d.emoji_messages}` }
-      ];
+      ]);
 
-      document.getElementById("dimsGrid").innerHTML = dims.map(item => `
-        <div class="glass dim-card">
-          <div class="dim-title">${item.title}</div>
-          <div class="dim-val" style="color:${scoreColor(item.val)}">${item.val}</div>
-          <div class="bar"><div class="bar-fill" style="width:${item.val}%;background:${scoreColor(item.val)}"></div></div>
-          <div class="dim-sub">${item.sub}</div>
-        </div>
-      `).join("");
+      renderCards("romanticGrid", [
+        { title: "Dyadic vs. Group Framing", val: d.dyadic_score ?? r.dyadic_score, sub: `Dyadic: ${d.dyadic_cues} · Platonic: ${d.platonic_boundary_cues}` },
+        { title: "Self-Disclosure Depth", val: r.disclosure_score, sub: `Personal/vulnerability cues: ${d.disclosure_cues}` },
+        { title: "Chronemic Rituals", val: r.chronemic_score, sub: `Late/AM: ${d.late_night_or_morning_msgs} · Bursts: ${d.synchronous_bursts}` },
+        { title: "High-Affinity Cues", val: r.affinity_score, sub: `Romantic emojis: ${d.romantic_emoji_messages} · 1-on-1: ${d.escalation_phrases}` }
+      ]);
+
+      document.getElementById("citationsList").innerHTML = (r.citations || []).map(c =>
+        `<li><strong>${c.authors}</strong>. <em>${c.title}</em>. ${c.source}.</li>`
+      ).join("");
 
       drawChart(data.daily_stats);
     }

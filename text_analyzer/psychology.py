@@ -9,7 +9,7 @@ from text_analyzer.stats import compute_response_times
 
 _WORD_RE = re.compile(r"[a-z']+")
 
-# Pennebaker LIWC-inspired function-word categories for Linguistic Style Matching (LSM)
+# Pennebaker & Ireland (2011) function-word categories for Linguistic Style Matching (LSM)
 _FUNCTION_CATEGORIES: dict[str, set[str]] = {
     "personal_pronouns": {"i", "me", "my", "mine", "you", "your", "yours", "we", "us", "our", "ours", "they", "them", "their"},
     "articles": {"a", "an", "the"},
@@ -27,26 +27,76 @@ _POSITIVE_CUES = {
     "goodnight", "morning", "wish", "enjoyed",
 }
 
-_ROMANTIC_AND_MEETUP_PHRASES = (
-    "hang out", "grab coffee", "get coffee", "go out", "with you", "see you",
-    "miss you", "next week", "this weekend", "free tonight", "free tomorrow",
-    "count me in", "would love", "i'd love", "let's meet", "lets meet", "dinner",
-    "facetime", "call me", "goodnight", "sweet dreams", "cant wait", "can't wait",
-)
-
 _NEGATIVE_OR_DRY_CUES = {
     "k", "kk", "ok", "okay", "meh", "nah", "nope", "busy", "later", "whatever",
     "idk", "fine", "bye", "stop", "annoying", "tired", "cant", "can't", "won't",
     "sorry", "ugh", "bad", "hate", "boring",
 }
 
-_WARM_EMOJI_CHARS = set("😊😁😄😂🤣😍🥰😘❤️💕💖💗💓💘✨🙌🎉👍🥳😌🤗😉🥺👉👈")
+# Ordinary friendly emojis vs. high-affinity / romantic emojis
+_FRIENDLY_EMOJI_CHARS = set("😊😁😄😂🤣🙌🎉👍🥳😌🤗")
+_ROMANTIC_EMOJI_CHARS = set("😍🥰😘❤️💕💖💗💓💘🥺😉✨")
+
+# Platonic / group boundary markers (Hall 2010/2013; Social Penetration dyadic vs group framing)
+_PLATONIC_MARKERS = {
+    "bro", "dude", "mate", "bestie", "pal", "buddy", "homie", "fam", "sis",
+}
+_GROUP_PHRASES = ("you guys", "everyone", "the group", "all of us", "whole squad", "team")
+
+# Dyadic exclusive & 1-on-1 escalation phrases
+_DYADIC_PHRASES = (
+    "with you", "just us", "miss you", "missed you", "thinking of you", "wish you",
+    "only you", "between us", "you and me", "tell you", "see you",
+)
+_ESCALATION_PHRASES = (
+    "hang out", "grab coffee", "get coffee", "go out", "next week", "this weekend",
+    "free tonight", "free tomorrow", "count me in", "would love", "i'd love",
+    "let's meet", "lets meet", "dinner", "facetime", "call me", "goodnight",
+    "sweet dreams", "cant wait", "can't wait", "date",
+)
+
+# Social Penetration Theory (Altman & Taylor, 1973): emotional/personal vulnerability markers
+_DISCLOSURE_MARKERS = (
+    "honestly", "feel like", "i feel", "scared", "nervous", "anxious", "stressed",
+    "overwhelmed", "trust", "grateful", "means a lot", "opened up", "vulnerable",
+    "proud of", "my family", "growing up", "insecurity", "dream", "appreciate you",
+)
+
 _SESSION_GAP_SECONDS = 4 * 3600
+
+CITATIONS: list[dict[str, str]] = [
+    {
+        "authors": "Ireland, M. E., Slatcher, R. B., Eastwick, P. W., Scissors, L. E., Finkel, E. J., & Pennebaker, J. W. (2011)",
+        "title": "Language Style Matching Predicts Relationship Initiation and Stability",
+        "source": "Psychological Science, 22(1), 39–44",
+    },
+    {
+        "authors": "Hall, J. A., Carter, S., Cody, M. J., & Albright, J. M. (2010) / Hall, J. A. (2013)",
+        "title": "Individual Differences in the Communication of Romantic Interest / The Five Flirting Styles",
+        "source": "Communication Quarterly, 58(4), 365–393",
+    },
+    {
+        "authors": "Gottman, J. M., & Silver, N. (1999)",
+        "title": "The Seven Principles for Making Marriage Work (5:1 Ratio & Bids for Connection)",
+        "source": "Three Rivers Press / University of Washington Love Lab",
+    },
+    {
+        "authors": "Altman, I., & Taylor, D. A. (1973)",
+        "title": "Social Penetration: The Development of Interpersonal Relationships",
+        "source": "Holt, Rinehart & Winston",
+    },
+    {
+        "authors": "Walther, J. B. (1996)",
+        "title": "Computer-Mediated Communication: Impersonal, Interpersonal, and Hyperpersonal Interaction",
+        "source": "Communication Research, 23(1), 3–43",
+    },
+]
 
 
 @dataclass(frozen=True)
 class RapportReport:
     overall_score: float
+    romantic_signal_score: float
     confidence: str
     verdict: str
     confession_readiness: str
@@ -56,8 +106,13 @@ class RapportReport:
     bids_score: float
     latency_score: float
     warmth_score: float
+    dyadic_score: float
+    disclosure_score: float
+    chronemic_score: float
+    affinity_score: float
     green_flags: list[str]
     caution_flags: list[str]
+    citations: list[dict[str, str]]
     details: dict[str, object]
 
     def to_dict(self) -> dict[str, object]:
@@ -218,11 +273,10 @@ def _compute_latency(
 
 
 def _compute_warmth(friend_msgs: list[ChatMessage]) -> tuple[float, dict[str, object]]:
-    """Measure Gottman-inspired positivity/warmth and romantic/meetup cues vs dry cues."""
+    """Measure Gottman-inspired general positivity/warmth vs dry cues."""
     if not friend_msgs:
         return 0.0, {
             "positive_cues": 0,
-            "meetup_or_warm_phrases": 0,
             "dry_or_negative_cues": 0,
             "emoji_messages": 0,
             "exclamation_messages": 0,
@@ -230,31 +284,113 @@ def _compute_warmth(friend_msgs: list[ChatMessage]) -> tuple[float, dict[str, ob
         }
 
     pos_hits = 0
-    phrase_hits = 0
     neg_hits = 0
     emoji_msgs = 0
     excl_msgs = 0
+    all_warm_chars = _FRIENDLY_EMOJI_CHARS | _ROMANTIC_EMOJI_CHARS
     for msg in friend_msgs:
-        lower_text = msg.message.lower()
         tokens = _tokenize(msg.message)
         pos_hits += sum(1 for t in tokens if t in _POSITIVE_CUES)
-        phrase_hits += sum(1 for phrase in _ROMANTIC_AND_MEETUP_PHRASES if phrase in lower_text)
         neg_hits += sum(1 for t in tokens if t in _NEGATIVE_OR_DRY_CUES)
-        if any(ch in _WARM_EMOJI_CHARS for ch in msg.message):
+        if any(ch in all_warm_chars for ch in msg.message):
             emoji_msgs += 1
         if "!" in msg.message:
             excl_msgs += 1
 
-    warm_total = pos_hits + (phrase_hits * 1.5) + emoji_msgs + (0.5 * excl_msgs)
+    warm_total = pos_hits + emoji_msgs + (0.5 * excl_msgs)
     ratio = (warm_total + 1.0) / (neg_hits + 1.0)
     score = _clamp((ratio / 5.0) * 90.0 + min(10.0, (emoji_msgs / len(friend_msgs)) * 40.0))
     return round(score, 1), {
         "positive_cues": pos_hits,
-        "meetup_or_warm_phrases": phrase_hits,
         "dry_or_negative_cues": neg_hits,
         "emoji_messages": emoji_msgs,
         "exclamation_messages": excl_msgs,
         "positivity_ratio": round(ratio, 2),
+    }
+
+
+def _compute_romantic_differentiation(
+    messages: list[ChatMessage], your_name: str, friend_name: str
+) -> tuple[float, float, float, float, float, dict[str, object]]:
+    """Measure romantic escalation above platonic friendliness (Hall, Altman & Taylor, Walther)."""
+    friend_msgs = [m for m in messages if m.sender == friend_name]
+    if not friend_msgs:
+        return 0.0, 0.0, 0.0, 0.0, 0.0, {
+            "dyadic_cues": 0,
+            "platonic_boundary_cues": 0,
+            "disclosure_cues": 0,
+            "late_night_or_morning_msgs": 0,
+            "synchronous_bursts": 0,
+            "romantic_emoji_messages": 0,
+            "escalation_phrases": 0,
+        }
+
+    dyadic_hits = 0
+    platonic_hits = 0
+    disclosure_hits = 0
+    late_or_morning = 0
+    romantic_emoji_msgs = 0
+    escalation_hits = 0
+
+    for msg in friend_msgs:
+        lower = msg.message.lower()
+        tokens = _tokenize(msg.message)
+        dyadic_hits += sum(1 for p in _DYADIC_PHRASES if p in lower)
+        platonic_hits += sum(1 for t in tokens if t in _PLATONIC_MARKERS)
+        platonic_hits += sum(1 for p in _GROUP_PHRASES if p in lower)
+        disclosure_hits += sum(1 for p in _DISCLOSURE_MARKERS if p in lower)
+        escalation_hits += sum(1 for p in _ESCALATION_PHRASES if p in lower)
+        if any(ch in _ROMANTIC_EMOJI_CHARS for ch in msg.message):
+            romantic_emoji_msgs += 1
+        hour = msg.timestamp.hour
+        if hour >= 22 or hour < 2 or (5 <= hour < 8):
+            late_or_morning += 1
+
+    n = len(friend_msgs)
+    # 1. Dyadic vs Platonic framing (0-100)
+    dyadic_rate = dyadic_hits / n
+    platonic_rate = platonic_hits / n
+    dyadic_score = round(_clamp(35.0 + dyadic_rate * 260.0 - platonic_rate * 220.0), 1)
+
+    # 2. Self-Disclosure Depth (0-100) - Altman & Taylor (1973)
+    disclosure_rate = disclosure_hits / n
+    disclosure_score = round(_clamp(20.0 + disclosure_rate * 320.0), 1)
+
+    # 3. Chronemic Rituals & Synchronous Presence (0-100) - Walther (1996)
+    bursts = 0
+    run = 0
+    for idx in range(1, len(messages)):
+        gap = (messages[idx].timestamp - messages[idx - 1].timestamp).total_seconds()
+        if messages[idx].sender != messages[idx - 1].sender and gap <= 180:
+            run += 1
+            if run == 3:
+                bursts += 1
+        elif gap > 300:
+            run = 0
+
+    ritual_rate = late_or_morning / n
+    chronemic_score = round(_clamp(15.0 + ritual_rate * 180.0 + min(45.0, bursts * 15.0)), 1)
+
+    # 4. High-Affinity & Escalation Cues (0-100) - Hall (2010/2013)
+    affinity_rate = (romantic_emoji_msgs * 1.2 + escalation_hits * 1.5) / n
+    affinity_score = round(_clamp(10.0 + affinity_rate * 250.0 - platonic_rate * 150.0), 1)
+
+    romantic_signal_score = round(
+        0.30 * dyadic_score
+        + 0.25 * disclosure_score
+        + 0.25 * chronemic_score
+        + 0.20 * affinity_score,
+        1,
+    )
+
+    return romantic_signal_score, dyadic_score, disclosure_score, chronemic_score, affinity_score, {
+        "dyadic_cues": dyadic_hits,
+        "platonic_boundary_cues": platonic_hits,
+        "disclosure_cues": disclosure_hits,
+        "late_night_or_morning_msgs": late_or_morning,
+        "synchronous_bursts": bursts,
+        "romantic_emoji_messages": romantic_emoji_msgs,
+        "escalation_phrases": escalation_hits,
     }
 
 
@@ -263,13 +399,15 @@ def _build_flags(
     rec_details: dict[str, object],
     bid_details: dict[str, object],
     lat_details: dict[str, object],
-    warm_details: dict[str, object],
+    rom_details: dict[str, object],
+    rapport_score: float,
+    romantic_score: float,
 ) -> tuple[list[str], list[str]]:
     green: list[str] = []
     caution: list[str] = []
 
     if lsm >= 75:
-        green.append("Strong unconscious linguistic style matching (high psychological rapport)")
+        green.append("Strong Language Style Matching (Ireland & Pennebaker, 2011)")
     if float(rec_details.get("friend_initiation_share", 0)) >= 0.38:
         green.append("They regularly initiate conversations on their own")
     elif float(rec_details.get("friend_initiation_share", 0)) < 0.25 and (
@@ -283,9 +421,9 @@ def _build_flags(
         green.append("Balanced message length and conversational investment")
 
     if float(bid_details.get("bid_turn_toward_rate", 0)) >= 0.75:
-        green.append("Consistently turns toward your questions with thoughtful replies")
+        green.append("Consistently turns toward your bids/questions (Gottman, 1999)")
     elif float(bid_details.get("friend_question_rate", 0)) < 0.08:
-        caution.append("Rarely asks questions back to keep the conversation going")
+        caution.append("Rarely asks questions back to keep the dialogue going")
 
     med = lat_details.get("median_reply_minutes")
     if med is not None and float(med) <= 15.0:
@@ -295,10 +433,19 @@ def _build_flags(
     elif lat_details.get("latency_trend") == "slower":
         caution.append("Reply latency has slowed down noticeably over time")
 
-    if int(warm_details.get("meetup_or_warm_phrases", 0)) >= 1:
-        green.append("Uses warm, affectionate, or future-meetup language")
-    if int(warm_details.get("emoji_messages", 0)) >= 1 and float(warm_details.get("positivity_ratio", 0)) >= 3.0:
-        green.append("High warmth & positivity ratio (Gottman 5:1+ range)")
+    if int(rom_details.get("dyadic_cues", 0)) >= 1:
+        green.append("Uses dyadic/exclusive framing ('with you', 'just us', 'miss you')")
+    if int(rom_details.get("disclosure_cues", 0)) >= 1:
+        green.append("Shows personal/emotional self-disclosure depth (Altman & Taylor, 1973)")
+    if int(rom_details.get("escalation_phrases", 0)) >= 1 or int(rom_details.get("romantic_emoji_messages", 0)) >= 1:
+        green.append("Explicit 1-on-1 meetup or high-affinity romantic cues present")
+
+    if int(rom_details.get("platonic_boundary_cues", 0)) >= 1:
+        caution.append("Platonic or group-framing cues detected ('bro', 'dude', 'you guys', 'everyone')")
+    if rapport_score >= 62 and romantic_score < 45:
+        caution.append(
+            "Friendliness ≠ romantic interest: high platonic warmth without romantic escalation (Hall, 2010)"
+        )
 
     return green, caution
 
@@ -306,7 +453,7 @@ def _build_flags(
 def analyze_rapport(
     messages: list[ChatMessage], your_name: str, friend_name: str
 ) -> RapportReport:
-    """Compute a multi-dimensional psychological rapport & romantic compatibility report."""
+    """Compute a two-axis psychological rapport & romantic differentiation report."""
     your_msgs = [m for m in messages if m.sender == your_name]
     friend_msgs = [m for m in messages if m.sender == friend_name]
     pair_count = len(your_msgs) + len(friend_msgs)
@@ -322,6 +469,15 @@ def analyze_rapport(
         1,
     )
 
+    (
+        romantic_signal_score,
+        dyadic_score,
+        disclosure_score,
+        chronemic_score,
+        affinity_score,
+        rom_details,
+    ) = _compute_romantic_differentiation(messages, your_name, friend_name)
+
     if pair_count < 20:
         confidence = "low"
     elif pair_count < 80:
@@ -329,39 +485,42 @@ def analyze_rapport(
     else:
         confidence = "high"
 
-    green_flags, caution_flags = _build_flags(lsm, rec_details, bid_details, lat_details, warm_details)
+    green_flags, caution_flags = _build_flags(
+        lsm, rec_details, bid_details, lat_details, rom_details, overall, romantic_signal_score
+    )
 
-    if overall >= 74 and len(caution_flags) <= 1:
-        verdict = "Strong mutual interest & romantic rapport"
-        confession_readiness = "Green Light — Strong Mutual Signals"
+    if overall >= 65 and romantic_signal_score >= 60 and len(caution_flags) <= 1:
+        verdict = "Strong mutual rapport & romantic escalation"
+        confession_readiness = "Green Light — Mutual Rapport & Romantic Signals"
         interpretation = (
-            "High linguistic matching, balanced initiation, active bid-turning, and warm language "
-            "align with strong mutual interest. Good moment to suggest a 1-on-1 hangout or be direct."
+            "Both general rapport (LSM, reciprocity, bids) and romantic differentiation (dyadic "
+            "framing, self-disclosure, high-affinity cues) are strong. Good time to invite 1-on-1 or be direct."
         )
-    elif overall >= 58:
-        verdict = "Warm & promising, with room to build momentum"
+    elif overall >= 62 and romantic_signal_score < 45:
+        verdict = "High platonic rapport, low romantic escalation"
+        confession_readiness = "Platonic Zone Warning — Friendliness ≠ Romantic Interest"
+        interpretation = (
+            "Per Jeffrey Hall's flirting research and Walther's Hyperpersonal Model, high warmth and fast "
+            "replies often reflect a great friendship rather than romantic intent. Test with a clear 1-on-1 invite before confessing."
+        )
+    elif overall >= 52 and romantic_signal_score >= 45:
+        verdict = "Warm engagement with emerging romantic cues"
         confession_readiness = "Warm — Test with a 1-on-1 Invite First"
         interpretation = (
-            "Positive engagement is there, though some dimensions (initiation, question reciprocity, "
-            "or warmth) are moderate. Suggest a low-pressure 1-on-1 meetup before a big confession."
-        )
-    elif overall >= 42:
-        verdict = "Mixed / friendly or asymmetric signals"
-        confession_readiness = "Caution — Signals Look Mixed"
-        interpretation = (
-            "Polite or friendly engagement, but mutual investment and romantic/meetup cues are uneven. "
-            "Check the caution flags below before confessing."
+            "Promising signals are emerging, though either rapport consistency or romantic escalation "
+            "is still developing. A low-pressure 1-on-1 hangout will clarify intent faster than texting."
         )
     else:
-        verdict = "Low reciprocity / one-sided investment"
-        confession_readiness = "Hold Off — Low Reciprocity"
+        verdict = "Low reciprocity or asymmetric investment"
+        confession_readiness = "Hold Off — Low Reciprocity / Mixed Signals"
         interpretation = (
-            "Conversation effort is heavily one-sided (short replies, low question reciprocity, or "
-            "slowing response times). Holding off on a confession is recommended."
+            "Conversational effort or romantic differentiation is low (short replies, low question "
+            "reciprocity, or one-sided initiation). Holding off on a confession is recommended."
         )
 
     return RapportReport(
         overall_score=overall,
+        romantic_signal_score=romantic_signal_score,
         confidence=confidence,
         verdict=verdict,
         confession_readiness=confession_readiness,
@@ -371,13 +530,19 @@ def analyze_rapport(
         bids_score=bids,
         latency_score=latency,
         warmth_score=warmth,
+        dyadic_score=dyadic_score,
+        disclosure_score=disclosure_score,
+        chronemic_score=chronemic_score,
+        affinity_score=affinity_score,
         green_flags=green_flags,
         caution_flags=caution_flags,
+        citations=CITATIONS,
         details={
             **rec_details,
             **bid_details,
             **lat_details,
             **warm_details,
+            **rom_details,
             "messages_analyzed": pair_count,
         },
     )
