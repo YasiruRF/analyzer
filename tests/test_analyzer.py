@@ -1,5 +1,9 @@
 from datetime import datetime
+from http.server import ThreadingHTTPServer
+import json
 from pathlib import Path
+import threading
+import urllib.request
 
 import matplotlib
 
@@ -7,7 +11,9 @@ matplotlib.use("Agg")
 
 from text_analyzer.cli import main
 from text_analyzer.parser import ChatMessage, parse_chat_lines
+from text_analyzer.psychology import analyze_rapport
 from text_analyzer.sentiment import SentimentRow, predict_outcome
+from text_analyzer.server import AnalyzerRequestHandler, analyze_payload, extract_participants
 from text_analyzer.stats import compute_daily_stats, compute_response_times, summarize_chat
 from text_analyzer.visualizer import plot_daily_trends
 
@@ -49,6 +55,29 @@ def test_stats_and_zero_division_safety():
     assert summary["avg_response_minutes"] == 15.0
 
 
+def test_psychology_rapport_distinguishes_mutual_vs_dry_chat():
+    mutual = [
+        ChatMessage(datetime(2024, 3, 1, 10, 0), "Alice", "Hey! How was your morning class?"),
+        ChatMessage(datetime(2024, 3, 1, 10, 2), "Bob", "It was great! I loved the lab, how was yours? 😊"),
+        ChatMessage(datetime(2024, 3, 1, 18, 0), "Bob", "Hey, are you free for coffee tomorrow?"),
+        ChatMessage(datetime(2024, 3, 1, 18, 3), "Alice", "Yes! I would love to grab coffee with you!"),
+        ChatMessage(datetime(2024, 3, 2, 9, 0), "Bob", "Awesome, see you at noon! Can't wait!"),
+    ]
+    dry = [
+        ChatMessage(datetime(2024, 3, 1, 10, 0), "Alice", "Hey! How was your morning class today?"),
+        ChatMessage(datetime(2024, 3, 1, 16, 30), "Bob", "ok"),
+        ChatMessage(datetime(2024, 3, 2, 10, 0), "Alice", "Want to grab coffee sometime this week?"),
+        ChatMessage(datetime(2024, 3, 2, 19, 0), "Bob", "busy"),
+        ChatMessage(datetime(2024, 3, 3, 11, 0), "Alice", "Let me know when you are free!"),
+        ChatMessage(datetime(2024, 3, 3, 22, 0), "Bob", "k"),
+    ]
+    r_mutual = analyze_rapport(mutual, "Alice", "Bob")
+    r_dry = analyze_rapport(dry, "Alice", "Bob")
+    assert r_mutual.overall_score > r_dry.overall_score + 20.0
+    assert r_mutual.confidence == "low"
+    assert r_mutual.bids_score > r_dry.bids_score
+
+
 def test_predict_outcome_uses_explicit_friend_baseline():
     rows = [
         SentimentRow(ChatMessage(datetime(2024, 3, 8, 10, 0), "Bob", "great"), 0.5, 0.8, 0.0, 0.2, 0.7, 1),
@@ -56,6 +85,40 @@ def test_predict_outcome_uses_explicit_friend_baseline():
     assert "positive" in predict_outcome(rows, "Bob", "awesome", polarity_fn=lambda _: 0.8)
     assert "negative" in predict_outcome(rows, "Bob", "bad", polarity_fn=lambda _: -0.2)
     assert "uncertain" in predict_outcome(rows, "Bob", "ok", polarity_fn=lambda _: 0.52)
+
+
+def test_server_endpoints_and_payload():
+    chat_text = (
+        "3/8/24, 10:00 AM - Alice: Hey! Want to grab lunch?\n"
+        "3/8/24, 10:03 AM - Bob: Yes! That sounds awesome, where should we go?\n"
+    )
+    participants = extract_participants(chat_text)
+    assert len(participants) == 2
+    payload = analyze_payload(chat_text, "Alice", "Bob")
+    assert "rapport" in payload and payload["rapport"]["overall_score"] > 0
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), AnalyzerRequestHandler)
+    port = server.server_address[1]
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/health") as resp:
+            assert resp.status == 200
+            assert json.loads(resp.read().decode())["status"] == "ok"
+
+        req = urllib.request.Request(
+            f"http://127.0.0.1:{port}/api/analyze",
+            data=json.dumps({"chat_text": chat_text, "your_name": "Alice", "friend_name": "Bob"}).encode(),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req) as resp:
+            assert resp.status == 200
+            data = json.loads(resp.read().decode())
+            assert data["summary"]["total_messages"] == 2
+    finally:
+        server.shutdown()
+        server.server_close()
 
 
 def test_cli_end_to_end_with_plots(tmp_path: Path):
