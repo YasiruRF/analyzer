@@ -17,17 +17,38 @@ class DailyStats:
     friend_avg_words: float | None
 
 
+def _is_overnight_sleep_gap(start_ts, end_ts, delta_min: float) -> bool:
+    """Return True if a reply gap spans overnight sleep (late night -> next morning)."""
+    return (
+        delta_min > 360.0
+        and (start_ts.hour >= 22 or start_ts.hour < 6)
+        and end_ts.date() > start_ts.date()
+    )
+
+
 def compute_response_times(
     messages: list[ChatMessage], your_name: str, friend_name: str
 ) -> list[float | None]:
-    """Compute reply latency in minutes when friend_name replies to your_name."""
+    """Compute reply latency in minutes when friend_name replies to your_name's turn.
+
+    Ignores intervening third-party messages in group chats, negative timestamp
+    deltas, overnight sleep gaps, and multi-day (>24h) new-session gaps.
+    """
     latencies: list[float | None] = [None] * len(messages)
-    for idx in range(1, len(messages)):
-        prev_msg = messages[idx - 1]
-        curr_msg = messages[idx]
-        if prev_msg.sender == your_name and curr_msg.sender == friend_name:
-            delta_min = (curr_msg.timestamp - prev_msg.timestamp).total_seconds() / 60.0
-            latencies[idx] = max(0.0, delta_min)
+    pending_your_ts = None
+
+    for idx, curr_msg in enumerate(messages):
+        if curr_msg.sender == your_name:
+            if pending_your_ts is None:
+                pending_your_ts = curr_msg.timestamp
+        elif curr_msg.sender == friend_name and pending_your_ts is not None:
+            delta_min = (curr_msg.timestamp - pending_your_ts).total_seconds() / 60.0
+            if (
+                0.0 <= delta_min <= 1440.0
+                and not _is_overnight_sleep_gap(pending_your_ts, curr_msg.timestamp, delta_min)
+            ):
+                latencies[idx] = delta_min
+            pending_your_ts = None
     return latencies
 
 

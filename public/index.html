@@ -311,7 +311,7 @@
         <h1>Text Analyzer</h1>
         <p class="subtitle">Separates platonic friendliness from romantic escalation using peer-reviewed communication &amp; relationship science.</p>
       </div>
-      <div class="privacy-pill"><span class="dot"></span> Processed Locally · Zero Storage</div>
+      <div class="privacy-pill" id="privacyPill"><span class="dot"></span> <span id="privacyText">Stateless Processing · Zero Storage</span></div>
     </header>
 
     <section class="controls">
@@ -438,10 +438,40 @@
     const analyzeBtn = document.getElementById("analyzeBtn");
     const errorBox = document.getElementById("errorBox");
     const resultsEl = document.getElementById("results");
+    const privacyText = document.getElementById("privacyText");
+
+    const isLocalHost = ["127.0.0.1", "localhost", "::1", "[::1]"].includes(window.location.hostname);
+    privacyText.textContent = isLocalHost
+      ? "Processed Locally · Zero Storage"
+      : "Stateless Processing · Zero Storage";
 
     function showError(msg) {
       errorBox.textContent = msg;
       errorBox.style.display = msg ? "block" : "none";
+    }
+
+    async function postJson(url, payload) {
+      let res;
+      try {
+        res = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+      } catch (_err) {
+        throw new Error("Network error: could not reach the analysis server.");
+      }
+      let data = {};
+      try {
+        data = await res.json();
+      } catch (_err) {
+        if (!res.ok) throw new Error(`Server returned HTTP ${res.status}.`);
+        throw new Error("Server returned an unexpected non-JSON response.");
+      }
+      if (!res.ok) {
+        throw new Error(data.error || `Request failed (HTTP ${res.status}).`);
+      }
+      return data;
     }
 
     function scoreColor(val) {
@@ -465,19 +495,16 @@
       showError("");
       currentChatText = text;
       fileStatus.textContent = label;
-      const res = await fetch("/api/participants", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ chat_text: text })
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        showError(data.error || "Could not parse chat.");
+      let data;
+      try {
+        data = await postJson("/api/participants", { chat_text: text });
+      } catch (err) {
+        showError(err.message || "Could not parse chat.");
         analyzeBtn.disabled = true;
         return;
       }
-      youSelect.innerHTML = "";
-      friendSelect.innerHTML = "";
+      youSelect.replaceChildren();
+      friendSelect.replaceChildren();
       data.participants.forEach((p, idx) => {
         youSelect.add(new Option(`${p.name} (${p.count} msgs)`, p.name));
         friendSelect.add(new Option(`${p.name} (${p.count} msgs)`, p.name));
@@ -489,32 +516,62 @@
 
     async function runAnalysis() {
       showError("");
-      const res = await fetch("/api/analyze", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+      if (!youSelect.value || !friendSelect.value) {
+        showError("Please select both participants.");
+        return;
+      }
+      if (youSelect.value === friendSelect.value) {
+        showError("Please choose two different participants.");
+        return;
+      }
+      let data;
+      try {
+        data = await postJson("/api/analyze", {
           chat_text: currentChatText,
           your_name: youSelect.value,
           friend_name: friendSelect.value
-        })
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        showError(data.error || "Analysis failed.");
+        });
+      } catch (err) {
+        showError(err.message || "Analysis failed.");
         return;
       }
       renderResults(data);
     }
 
     function renderCards(targetId, items) {
-      document.getElementById(targetId).innerHTML = items.map(item => `
-        <div class="glass dim-card">
-          <div class="dim-title">${item.title}</div>
-          <div class="dim-val" style="color:${scoreColor(item.val)}">${item.val}</div>
-          <div class="bar"><div class="bar-fill" style="width:${item.val}%;background:${scoreColor(item.val)}"></div></div>
-          <div class="dim-sub">${item.sub}</div>
-        </div>
-      `).join("");
+      const container = document.getElementById(targetId);
+      container.replaceChildren();
+      for (const item of items) {
+        const val = Math.max(0, Math.min(100, Number(item.val) || 0));
+        const color = scoreColor(val);
+
+        const card = document.createElement("div");
+        card.className = "glass dim-card";
+
+        const titleEl = document.createElement("div");
+        titleEl.className = "dim-title";
+        titleEl.textContent = item.title;
+
+        const valEl = document.createElement("div");
+        valEl.className = "dim-val";
+        valEl.style.color = color;
+        valEl.textContent = String(item.val);
+
+        const barEl = document.createElement("div");
+        barEl.className = "bar";
+        const fillEl = document.createElement("div");
+        fillEl.className = "bar-fill";
+        fillEl.style.width = `${val}%`;
+        fillEl.style.background = color;
+        barEl.appendChild(fillEl);
+
+        const subEl = document.createElement("div");
+        subEl.className = "dim-sub";
+        subEl.textContent = item.sub;
+
+        card.append(titleEl, valEl, barEl, subEl);
+        container.appendChild(card);
+      }
     }
 
     function renderResults(data) {
@@ -539,9 +596,21 @@
 
       const renderList = (id, items, emptyText) => {
         const el = document.getElementById(id);
-        el.innerHTML = items.length
-          ? items.map(item => `<li>${item}</li>`).join("")
-          : `<li style="list-style:none;margin-left:-18px;color:var(--tertiary);">${emptyText}</li>`;
+        el.replaceChildren();
+        if (!items.length) {
+          const li = document.createElement("li");
+          li.style.listStyle = "none";
+          li.style.marginLeft = "-18px";
+          li.style.color = "var(--tertiary)";
+          li.textContent = emptyText;
+          el.appendChild(li);
+          return;
+        }
+        for (const item of items) {
+          const li = document.createElement("li");
+          li.textContent = item;
+          el.appendChild(li);
+        }
       };
       renderList("greenFlags", r.green_flags || [], "No strong green flags stood out in this sample.");
       renderList("cautionFlags", r.caution_flags || [], "No major caution flags detected.");
@@ -555,15 +624,23 @@
       ]);
 
       renderCards("romanticGrid", [
-        { title: "Dyadic vs. Group Framing", val: d.dyadic_score ?? r.dyadic_score, sub: `Dyadic: ${d.dyadic_cues} · Platonic: ${d.platonic_boundary_cues}` },
+        { title: "Dyadic vs. Group Framing", val: r.dyadic_score, sub: `Dyadic: ${d.dyadic_cues} · Platonic: ${d.platonic_boundary_cues}` },
         { title: "Self-Disclosure Depth", val: r.disclosure_score, sub: `Personal/vulnerability cues: ${d.disclosure_cues}` },
         { title: "Chronemic Rituals", val: r.chronemic_score, sub: `Late/AM: ${d.late_night_or_morning_msgs} · Bursts: ${d.synchronous_bursts}` },
         { title: "High-Affinity Cues", val: r.affinity_score, sub: `Romantic emojis: ${d.romantic_emoji_messages} · 1-on-1: ${d.escalation_phrases}` }
       ]);
 
-      document.getElementById("citationsList").innerHTML = (r.citations || []).map(c =>
-        `<li><strong>${c.authors}</strong>. <em>${c.title}</em>. ${c.source}.</li>`
-      ).join("");
+      const citationsEl = document.getElementById("citationsList");
+      citationsEl.replaceChildren();
+      for (const c of (r.citations || [])) {
+        const li = document.createElement("li");
+        const strong = document.createElement("strong");
+        strong.textContent = c.authors || "";
+        const em = document.createElement("em");
+        em.textContent = c.title || "";
+        li.append(strong, ". ", em, `. ${c.source || ""}.`);
+        citationsEl.appendChild(li);
+      }
 
       drawChart(data.daily_stats);
     }
