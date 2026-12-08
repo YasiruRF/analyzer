@@ -3,110 +3,241 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>Text Analyzer — Rapport &amp; Romantic Compatibility</title>
+  <title>BDI // CLASSIFIED DELULU &amp; RIZZ FORENSICS</title>
   <style>
     :root {
       color-scheme: dark;
-      --bg: #000000;
-      --surface: rgba(28, 28, 30, 0.72);
-      --surface-elevated: rgba(44, 44, 46, 0.68);
-      --hairline: rgba(255, 255, 255, 0.10);
-      --text: #f5f5f7;
-      --secondary: #a1a1a6;
-      --tertiary: #6e6e73;
-      --blue: #0a84ff;
-      --green: #30d158;
-      --amber: #ff9f0a;
-      --red: #ff453a;
-      --pink: #ff375f;
-      --radius-lg: 22px;
-      --radius-md: 16px;
-      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+      --bg: #070908;
+      --panel: rgba(13, 18, 15, 0.92);
+      --panel-alt: rgba(20, 26, 22, 0.94);
+      --border: rgba(57, 255, 20, 0.28);
+      --border-red: rgba(255, 42, 84, 0.45);
+      --text: #e9f5ec;
+      --muted: #93ad9a;
+      --dim: #5d7464;
+      --neon: #39ff14;
+      --amber: #ffb000;
+      --crimson: #ff2a54;
+      --cyan: #00e5ff;
+      --pink: #ff3b8d;
+      --mono: "Cascadia Code", "Fira Code", "JetBrains Mono", Consolas, "Courier New", monospace;
+      --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     }
 
-    * { box-sizing: border-box; -webkit-font-smoothing: antialiased; }
+    * { box-sizing: border-box; }
 
     body {
       margin: 0;
       min-height: 100vh;
-      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", sans-serif;
-      background:
-        radial-gradient(60rem 36rem at 15% -10%, rgba(10, 132, 255, 0.16), transparent 65%),
-        radial-gradient(48rem 32rem at 90% 0%, rgba(255, 55, 95, 0.14), transparent 60%),
-        var(--bg);
+      font-family: var(--mono);
       color: var(--text);
-      line-height: 1.47;
+      background-color: var(--bg);
+      background-image:
+        linear-gradient(rgba(57, 255, 20, 0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(57, 255, 20, 0.04) 1px, transparent 1px),
+        radial-gradient(50rem 30rem at 12% 0%, rgba(255, 42, 84, 0.14), transparent 65%),
+        radial-gradient(45rem 28rem at 92% 10%, rgba(57, 255, 20, 0.10), transparent 60%);
+      background-size: 32px 32px, 32px 32px, 100% 100%, 100% 100%;
+      line-height: 1.5;
+      overflow-x: hidden;
+    }
+
+    /* Subtle CRT scanlines */
+    body::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 90;
+      background: repeating-linear-gradient(
+        0deg,
+        rgba(0, 0, 0, 0.14) 0px,
+        rgba(0, 0, 0, 0.14) 1px,
+        transparent 1px,
+        transparent 3px
+      );
+      opacity: 0.35;
+    }
+
+    /* Hazard caution tape */
+    .hazard-tape {
+      width: 100%;
+      overflow: hidden;
+      background: repeating-linear-gradient(
+        -45deg,
+        #ffb000 0px,
+        #ffb000 18px,
+        #111111 18px,
+        #111111 36px
+      );
+      border-top: 2px solid #000;
+      border-bottom: 2px solid #000;
+      padding: 5px 0;
+      position: relative;
+      z-index: 10;
+    }
+
+    .hazard-inner {
+      display: inline-block;
+      white-space: nowrap;
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 0.14em;
+      color: #000;
+      background: #ffb000;
+      padding: 2px 12px;
+      box-shadow: 0 0 0 2px #000;
+      animation: ticker 26s linear infinite;
+    }
+
+    @keyframes ticker {
+      0% { transform: translateX(0%); }
+      100% { transform: translateX(-50%); }
     }
 
     .shell {
-      width: min(1100px, calc(100% - 32px));
+      width: min(1140px, calc(100% - 28px));
       margin: 0 auto;
-      padding: max(28px, env(safe-area-inset-top)) 0 64px;
+      padding: 24px 0 64px;
+      position: relative;
+      z-index: 5;
     }
 
+    /* Header / Classified Banner */
     header {
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
-      align-items: flex-end;
+      align-items: flex-start;
       gap: 16px;
-      margin-bottom: 26px;
+      margin-bottom: 22px;
+      padding: 20px 22px;
+      background: var(--panel);
+      border: 2px solid var(--border);
+      box-shadow: 6px 6px 0 rgba(57, 255, 20, 0.14);
+      position: relative;
+    }
+
+    .stamp {
+      position: absolute;
+      top: 12px;
+      right: 16px;
+      border: 2.5px solid var(--crimson);
+      color: var(--crimson);
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: 0.18em;
+      padding: 3px 8px;
+      transform: rotate(5deg);
+      opacity: 0.88;
+      text-transform: uppercase;
+      pointer-events: none;
     }
 
     .kicker {
-      font-size: 12px;
-      font-weight: 600;
-      letter-spacing: 0.06em;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
       text-transform: uppercase;
-      color: var(--pink);
+      color: var(--amber);
     }
 
     h1 {
-      margin: 4px 0 6px;
-      font-size: clamp(28px, 4vw, 40px);
-      font-weight: 700;
-      letter-spacing: -0.03em;
-      line-height: 1.08;
+      margin: 6px 0 8px;
+      font-size: clamp(24px, 3.6vw, 38px);
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      line-height: 1.05;
+      color: var(--neon);
+      text-shadow: 0 0 18px rgba(57, 255, 20, 0.35);
     }
 
     .subtitle {
       margin: 0;
-      color: var(--secondary);
-      font-size: 15px;
-      max-width: 64ch;
+      font-family: var(--sans);
+      color: var(--muted);
+      font-size: 14px;
+      max-width: 66ch;
+    }
+
+    .redacted {
+      background: var(--text);
+      color: var(--text);
+      padding: 0 4px;
+      border-radius: 2px;
+      cursor: help;
+      transition: background 0.2s, color 0.2s;
+    }
+    .redacted:hover {
+      background: rgba(255, 42, 84, 0.2);
+      color: var(--crimson);
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-top: 22px;
     }
 
     .privacy-pill {
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      padding: 8px 14px;
-      border-radius: 999px;
-      background: var(--surface);
-      backdrop-filter: blur(20px) saturate(180%);
-      -webkit-backdrop-filter: blur(20px) saturate(180%);
-      border: 1px solid var(--hairline);
-      font-size: 12px;
-      font-weight: 500;
-      color: var(--secondary);
-      white-space: nowrap;
+      padding: 7px 12px;
+      background: rgba(0, 0, 0, 0.65);
+      border: 1px solid var(--border);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--neon);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
     }
 
     .dot {
-      width: 7px;
-      height: 7px;
+      width: 8px;
+      height: 8px;
       border-radius: 50%;
-      background: var(--green);
-      box-shadow: 0 0 8px rgba(48, 209, 88, 0.65);
+      background: var(--neon);
+      box-shadow: 0 0 10px var(--neon);
+      animation: pulse 1.6s infinite;
     }
 
-    .glass {
-      background: var(--surface);
-      backdrop-filter: blur(24px) saturate(180%);
-      -webkit-backdrop-filter: blur(24px) saturate(180%);
-      border: 1px solid var(--hairline);
-      border-radius: var(--radius-lg);
-      padding: 22px;
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+
+    .panic-btn {
+      background: var(--crimson);
+      color: #fff;
+      border: 2px solid #fff;
+      padding: 8px 14px;
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      cursor: pointer;
+      box-shadow: 3px 3px 0 #000;
+      transition: transform 0.12s, box-shadow 0.12s;
+    }
+    .panic-btn:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 #000; background: #ff0f40; }
+    .panic-btn:active { transform: translate(1px, 1px); box-shadow: 1px 1px 0 #000; }
+
+    /* Tactical Panels */
+    .dossier {
+      background: var(--panel);
+      border: 1.5px solid var(--border);
+      padding: 20px;
+      box-shadow: 5px 5px 0 rgba(0, 0, 0, 0.65);
+      position: relative;
+    }
+
+    .dossier.alert-border {
+      border-color: var(--border-red);
+      box-shadow: 5px 5px 0 rgba(255, 42, 84, 0.16);
     }
 
     .controls {
@@ -117,88 +248,122 @@
     }
 
     .dropzone {
-      border: 1.5px dashed rgba(255, 255, 255, 0.18);
-      border-radius: var(--radius-md);
-      padding: 22px 18px;
+      border: 2px dashed var(--amber);
+      padding: 22px 16px;
       text-align: center;
       cursor: pointer;
-      background: rgba(255, 255, 255, 0.02);
-      transition: border-color 0.2s var(--ease), background 0.2s var(--ease);
+      background: rgba(255, 176, 0, 0.04);
+      transition: border-color 0.18s, background 0.18s, transform 0.15s;
     }
 
     .dropzone:hover, .dropzone.dragover {
-      border-color: var(--blue);
-      background: rgba(10, 132, 255, 0.08);
+      border-color: var(--neon);
+      background: rgba(57, 255, 20, 0.08);
+      transform: translateY(-1px);
     }
 
-    .dropzone strong { font-size: 15px; font-weight: 600; display: block; }
-    .dropzone p { margin: 6px 0 0; font-size: 13px; color: var(--secondary); }
+    .dropzone strong {
+      display: block;
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--amber);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    .dropzone p { margin: 8px 0 0; font-size: 12px; color: var(--muted); font-family: var(--sans); }
 
     .btn-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
 
     button {
       appearance: none;
-      border: 1px solid var(--hairline);
-      border-radius: 12px;
-      padding: 10px 16px;
-      font: inherit;
-      font-size: 14px;
-      font-weight: 600;
-      background: var(--surface-elevated);
+      border: 1.5px solid var(--border);
+      padding: 10px 15px;
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      background: var(--panel-alt);
       color: var(--text);
       cursor: pointer;
-      transition: transform 0.15s var(--ease), background 0.15s var(--ease), opacity 0.15s var(--ease);
+      box-shadow: 3px 3px 0 #000;
+      transition: transform 0.12s, background 0.15s, border-color 0.15s;
     }
 
-    button:active { transform: scale(0.98); }
-    button:hover:not(:disabled) { background: rgba(68, 68, 72, 0.8); }
-    button.primary { background: var(--blue); border-color: transparent; color: #ffffff; }
-    button.primary:hover:not(:disabled) { background: #2693ff; }
-    button:disabled { opacity: 0.4; cursor: not-allowed; }
+    button:hover:not(:disabled) {
+      border-color: var(--neon);
+      color: var(--neon);
+      transform: translate(-1px, -1px);
+    }
+    button:active:not(:disabled) { transform: translate(1px, 1px); box-shadow: 1px 1px 0 #000; }
+    button.primary {
+      background: var(--neon);
+      border-color: #000;
+      color: #051105;
+      font-weight: 900;
+    }
+    button.primary:hover:not(:disabled) { background: #6bff4d; color: #000; }
+    button:disabled { opacity: 0.4; cursor: not-allowed; box-shadow: none; }
 
     .field-stack { display: grid; gap: 14px; align-content: space-between; }
-    label { display: block; font-size: 12px; font-weight: 600; color: var(--secondary); margin-bottom: 6px; }
+    label {
+      display: block;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      color: var(--amber);
+      margin-bottom: 6px;
+    }
+
     select {
       width: 100%;
-      padding: 11px 12px;
-      border-radius: 12px;
-      border: 1px solid var(--hairline);
-      background: rgba(18, 18, 20, 0.9);
-      color: var(--text);
-      font: inherit;
-      font-size: 14px;
+      padding: 10px 12px;
+      border: 1.5px solid var(--border);
+      background: #060907;
+      color: var(--neon);
+      font-family: var(--mono);
+      font-size: 13px;
       outline: none;
     }
-    select:focus { border-color: var(--blue); }
+    select:focus { border-color: var(--amber); }
 
-    .error { margin-top: 12px; color: var(--red); font-size: 13px; display: none; }
+    .error {
+      margin-top: 12px;
+      padding: 10px 12px;
+      background: rgba(255, 42, 84, 0.14);
+      border-left: 4px solid var(--crimson);
+      color: #ff8aa0;
+      font-size: 12px;
+      font-weight: 700;
+      display: none;
+    }
 
-    .results { display: none; animation: fadeIn 0.35s var(--ease); }
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(8px); }
+    /* Results */
+    .results { display: none; animation: slideUp 0.3s ease-out; }
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(10px); }
       to { opacity: 1; transform: translateY(0); }
     }
 
     .hero {
       display: grid;
       grid-template-columns: auto 1fr;
-      gap: 28px;
+      gap: 26px;
       align-items: center;
       margin-bottom: 16px;
     }
 
-    .rings-pair {
-      display: flex;
-      gap: 18px;
-      justify-content: center;
-    }
+    .rings-pair { display: flex; gap: 18px; justify-content: center; }
 
     .ring-wrap {
       position: relative;
-      width: 152px;
-      height: 152px;
+      width: 156px;
+      height: 156px;
       display: grid;
       place-items: center;
+      background: radial-gradient(circle, rgba(57, 255, 20, 0.05) 0%, transparent 70%);
+      border-radius: 50%;
     }
 
     .ring-wrap svg {
@@ -210,42 +375,81 @@
     }
 
     .ring-center { text-align: center; }
-    .ring-score { font-size: 36px; font-weight: 700; letter-spacing: -0.04em; line-height: 1; }
-    .ring-sub { font-size: 10px; color: var(--secondary); text-transform: uppercase; letter-spacing: 0.08em; margin-top: 5px; }
+    .ring-score { font-size: 34px; font-weight: 900; line-height: 1; }
+    .ring-sub {
+      font-size: 9px;
+      font-weight: 800;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      margin-top: 6px;
+    }
+
+    .badges-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+
+    .defcon-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 10px;
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      background: #000;
+      border: 1.5px solid var(--crimson);
+      color: var(--crimson);
+    }
 
     .readiness-tag {
       display: inline-flex;
       align-items: center;
-      padding: 5px 12px;
-      border-radius: 999px;
-      font-size: 12px;
-      font-weight: 600;
-      margin-bottom: 10px;
-      background: rgba(255, 255, 255, 0.07);
-      border: 1px solid var(--hairline);
+      padding: 4px 10px;
+      font-size: 11px;
+      font-weight: 800;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
     }
 
-    .verdict { margin: 0 0 8px; font-size: clamp(20px, 2.5vw, 24px); font-weight: 700; letter-spacing: -0.02em; }
-    .interp { margin: 0 0 16px; color: var(--secondary); font-size: 14px; }
+    .verdict {
+      margin: 0 0 8px;
+      font-size: clamp(18px, 2.3vw, 24px);
+      font-weight: 900;
+      letter-spacing: -0.01em;
+      color: #fff;
+    }
+
+    .interp {
+      margin: 0 0 16px;
+      font-family: var(--sans);
+      color: var(--muted);
+      font-size: 14px;
+    }
 
     .meta-pills { display: flex; flex-wrap: wrap; gap: 8px; }
     .meta-pill {
-      font-size: 12px;
-      padding: 6px 11px;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.04);
-      border: 1px solid var(--hairline);
-      color: var(--secondary);
+      font-size: 11px;
+      padding: 5px 10px;
+      background: #050706;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      text-transform: uppercase;
     }
-    .meta-pill strong { color: var(--text); }
+    .meta-pill strong { color: var(--neon); }
 
     .section-label {
       font-size: 12px;
-      font-weight: 600;
+      font-weight: 900;
       text-transform: uppercase;
-      letter-spacing: 0.07em;
-      color: var(--secondary);
-      margin: 18px 0 10px 4px;
+      letter-spacing: 0.12em;
+      color: var(--amber);
+      margin: 22px 0 10px 2px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .section-label::before {
+      content: "//";
+      color: var(--crimson);
     }
 
     .flags-grid {
@@ -258,45 +462,185 @@
     .flag-list {
       margin: 10px 0 0;
       padding-left: 18px;
+      font-family: var(--sans);
       font-size: 13px;
-      color: var(--secondary);
+      color: var(--text);
       display: grid;
-      gap: 6px;
+      gap: 8px;
     }
 
     .dims-5 { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
     .dims-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
 
-    .dim-card { padding: 18px; border-radius: var(--radius-md); }
-    .dim-title { font-size: 12px; font-weight: 600; color: var(--secondary); min-height: 34px; }
-    .dim-val { font-size: 26px; font-weight: 700; letter-spacing: -0.03em; margin: 6px 0 10px; }
-    .bar { height: 6px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
-    .bar-fill { height: 100%; border-radius: inherit; transition: width 0.5s var(--ease); }
-    .dim-sub { margin-top: 10px; font-size: 12px; color: var(--secondary); }
+    .dim-card { padding: 16px; }
+    .dim-title {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      min-height: 32px;
+    }
+    .dim-val { font-size: 28px; font-weight: 900; margin: 6px 0 10px; }
+    .bar { height: 8px; background: #040605; border: 1px solid rgba(255,255,255,0.12); overflow: hidden; }
+    .bar-fill { height: 100%; transition: width 0.5s ease; }
+    .dim-sub { margin-top: 10px; font-size: 11px; color: var(--muted); font-family: var(--sans); }
 
     .chart-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
-    canvas { width: 100%; height: 220px; display: block; margin-top: 12px; }
+    canvas { width: 100%; height: 220px; display: block; margin-top: 12px; background: #040705; border: 1px solid var(--border); }
 
     .citations { margin-top: 16px; }
     .citation-list {
       margin: 10px 0 0;
       padding-left: 18px;
+      font-family: var(--sans);
       font-size: 12px;
-      color: var(--secondary);
+      color: var(--muted);
       display: grid;
       gap: 6px;
     }
     .citation-list strong { color: var(--text); }
 
+    /* Classified Processing Loader Overlay */
+    .loader-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background: rgba(4, 7, 5, 0.88);
+      backdrop-filter: blur(6px);
+      display: none;
+      place-items: center;
+      padding: 20px;
+    }
+    .loader-overlay.active { display: grid; }
+
+    .loader-box {
+      width: min(460px, 100%);
+      background: #0a100c;
+      border: 2px solid var(--neon);
+      box-shadow: 0 0 36px rgba(57, 255, 20, 0.22), 8px 8px 0 #000;
+      padding: 28px 24px;
+      text-align: center;
+    }
+
+    .radar {
+      width: 74px;
+      height: 74px;
+      margin: 0 auto 16px;
+      border-radius: 50%;
+      border: 2px solid rgba(57, 255, 20, 0.35);
+      position: relative;
+      background:
+        radial-gradient(circle, transparent 48%, rgba(57, 255, 20, 0.25) 49%, transparent 51%),
+        conic-gradient(from 0deg, rgba(57, 255, 20, 0.65), transparent 65deg);
+      animation: spin 1.05s linear infinite;
+    }
+    .radar::after {
+      content: "";
+      position: absolute;
+      inset: 31px;
+      border-radius: 50%;
+      background: var(--neon);
+      box-shadow: 0 0 12px var(--neon);
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .loader-title {
+      font-size: 13px;
+      font-weight: 900;
+      letter-spacing: 0.14em;
+      color: var(--neon);
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+
+    .loader-status {
+      font-size: 12px;
+      color: var(--amber);
+      min-height: 20px;
+      font-weight: 700;
+    }
+
+    .loader-bar {
+      height: 6px;
+      margin-top: 16px;
+      background: #040705;
+      border: 1px solid var(--border);
+      overflow: hidden;
+      position: relative;
+    }
+    .loader-bar::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: -40%;
+      width: 40%;
+      height: 100%;
+      background: var(--neon);
+      animation: sweep 1.1s ease-in-out infinite;
+    }
+    @keyframes sweep {
+      0% { left: -40%; }
+      100% { left: 100%; }
+    }
+
+    /* Emergency Panic Decoy Screen (Boring Corporate Spreadsheet) */
+    .panic-decoy {
+      position: fixed;
+      inset: 0;
+      z-index: 300;
+      background: #ffffff;
+      color: #1f2937;
+      font-family: "Segoe UI", Tahoma, sans-serif;
+      display: none;
+      flex-direction: column;
+    }
+    .panic-decoy.active { display: flex; }
+    .decoy-bar {
+      background: #1d6f42;
+      color: #fff;
+      padding: 10px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .decoy-exit {
+      background: rgba(255, 255, 255, 0.18);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.4);
+      padding: 4px 10px;
+      font-size: 11px;
+      cursor: pointer;
+      box-shadow: none;
+      text-transform: none;
+      font-family: inherit;
+    }
+    .decoy-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    .decoy-table th, .decoy-table td {
+      border: 1px solid #d1d5db;
+      padding: 8px 12px;
+      text-align: left;
+    }
+    .decoy-table th { background: #f3f4f6; font-weight: 600; }
+
     @media (max-width: 960px) {
       .controls, .hero, .flags-grid { grid-template-columns: 1fr; }
       .dims-5, .dims-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .stamp { display: none; }
     }
 
     @media (max-width: 560px) {
-      .shell { width: calc(100% - 20px); }
-      .glass { padding: 16px; border-radius: 18px; }
-      .rings-pair { gap: 12px; }
+      .shell { width: calc(100% - 18px); }
+      .dossier { padding: 14px; }
       .ring-wrap { width: 132px; height: 132px; }
       .dims-5, .dims-4 { grid-template-columns: 1fr; }
       .btn-row button { flex: 1 1 auto; }
@@ -304,117 +648,170 @@
   </style>
 </head>
 <body>
+  <div class="hazard-tape" aria-hidden="true">
+    <div class="hazard-inner">
+      ⚠️ CLASSIFIED DELULU INTELLIGENCE // EYES ONLY // DO NOT DOUBLE-TEXT AT 2AM // SCIENTIFICALLY CHECKING IF YOU ARE COOKED // ⚠️ CLASSIFIED DELULU INTELLIGENCE // EYES ONLY // DO NOT DOUBLE-TEXT AT 2AM // SCIENTIFICALLY CHECKING IF YOU ARE COOKED //
+    </div>
+  </div>
+
   <div class="shell">
     <header>
+      <div class="stamp">TOP SECRET // DELULU-420</div>
       <div>
-        <div class="kicker">Two-Axis Communication Psychology</div>
-        <h1>Text Analyzer</h1>
-        <p class="subtitle">Separates platonic friendliness from romantic escalation using peer-reviewed communication &amp; relationship science.</p>
+        <div class="kicker">BUREAU OF DELULU INTELLIGENCE (BDI) · NSA RIZZ DIVISION</div>
+        <h1>TEXT ANALYZER // RIZZ FORENSICS</h1>
+        <p class="subtitle">
+          Separates <strong>platonic homie vibes</strong> from <strong>legitimate romantic escalation</strong> using peer-reviewed psychology before you <span class="redacted" title="Declassified: embarrass yourself in 4K">embarrass yourself in 4K</span>.
+        </p>
       </div>
-      <div class="privacy-pill" id="privacyPill"><span class="dot"></span> <span id="privacyText">Stateless Processing · Zero Storage</span></div>
+      <div class="header-actions">
+        <div class="privacy-pill" id="privacyPill"><span class="dot"></span> <span id="privacyText">STATELESS BUNKER · ZERO STORAGE</span></div>
+        <button type="button" class="panic-btn" id="panicBtn" title="Hide screen instantly (or press ESC)">🚨 PANIC: HIDE FROM CRUSH</button>
+      </div>
     </header>
 
     <section class="controls">
-      <div class="glass">
+      <div class="dossier">
         <div class="dropzone" id="dropzone">
-          <strong>Drop exported WhatsApp chat (.txt)</strong>
-          <p id="fileStatus">Supports 12h/24h, 2/4-digit years, bracketed timestamps, and multi-line messages.</p>
+          <strong>[ DROP INTERCEPTED WHATSAPP .TXT EVIDENCE ]</strong>
+          <p id="fileStatus">Accepts 12h/24h, DD/MM &amp; MM/DD, bracketed logs, multi-line rants &amp; 2AM confessions.</p>
           <input type="file" id="fileInput" accept=".txt,text/plain" hidden />
         </div>
         <div class="btn-row">
-          <button type="button" id="chooseBtn">Choose .txt File</button>
-          <button type="button" id="sampleBtn">Load Sample Chat</button>
+          <button type="button" id="chooseBtn">📂 UPLOAD EVIDENCE (.TXT)</button>
+          <button type="button" id="sampleBtn">🧪 INJECT SAMPLE INTERCEPT</button>
         </div>
         <div class="error" id="errorBox"></div>
       </div>
 
-      <div class="glass field-stack">
+      <div class="dossier field-stack">
         <div>
-          <label for="youSelect">Your Name</label>
+          <label for="youSelect">FIELD AGENT (YOU)</label>
           <select id="youSelect"></select>
         </div>
         <div>
-          <label for="friendSelect">Their Name</label>
+          <label for="friendSelect">SUBJECT OF INTEREST (THEM)</label>
           <select id="friendSelect"></select>
         </div>
-        <button type="button" class="primary" id="analyzeBtn" disabled>Analyze Compatibility</button>
+        <button type="button" class="primary" id="analyzeBtn" disabled>⚡ RUN DELULU DIAGNOSTICS</button>
       </div>
     </section>
 
     <section class="results" id="results">
-      <div class="glass hero">
+      <div class="dossier alert-border hero">
         <div class="rings-pair">
           <div class="ring-wrap">
             <svg viewBox="0 0 120 120">
               <circle cx="60" cy="60" r="50" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="10" />
-              <circle id="rapportArc" cx="60" cy="60" r="50" fill="none" stroke="#0a84ff" stroke-width="10"
+              <circle id="rapportArc" cx="60" cy="60" r="50" fill="none" stroke="#39ff14" stroke-width="10"
                 stroke-linecap="round" stroke-dasharray="314.16" stroke-dashoffset="314.16"
-                style="transition: stroke-dashoffset 0.7s var(--ease), stroke 0.3s ease;" />
+                style="transition: stroke-dashoffset 0.7s ease, stroke 0.3s ease;" />
             </svg>
             <div class="ring-center">
               <div class="ring-score" id="overallScore">--</div>
-              <div class="ring-sub">Rapport</div>
+              <div class="ring-sub">HOMIE / RAPPORT</div>
             </div>
           </div>
 
           <div class="ring-wrap">
             <svg viewBox="0 0 120 120">
               <circle cx="60" cy="60" r="50" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="10" />
-              <circle id="romanticArc" cx="60" cy="60" r="50" fill="none" stroke="#ff375f" stroke-width="10"
+              <circle id="romanticArc" cx="60" cy="60" r="50" fill="none" stroke="#ff3b8d" stroke-width="10"
                 stroke-linecap="round" stroke-dasharray="314.16" stroke-dashoffset="314.16"
-                style="transition: stroke-dashoffset 0.7s var(--ease), stroke 0.3s ease;" />
+                style="transition: stroke-dashoffset 0.7s ease, stroke 0.3s ease;" />
             </svg>
             <div class="ring-center">
               <div class="ring-score" id="romanticScore">--</div>
-              <div class="ring-sub">Romantic</div>
+              <div class="ring-sub">RIZZ ESCALATION</div>
             </div>
           </div>
         </div>
 
         <div>
-          <div class="readiness-tag" id="readinessTag">--</div>
+          <div class="badges-row">
+            <div class="defcon-badge" id="defconBadge">DEFCON --</div>
+            <div class="readiness-tag" id="readinessTag">--</div>
+          </div>
           <h2 class="verdict" id="verdictText">--</h2>
           <p class="interp" id="interpText">--</p>
           <div class="meta-pills">
-            <span class="meta-pill">Confidence: <strong id="confidenceBadge">--</strong></span>
-            <span class="meta-pill">Messages: <strong id="msgCount">--</strong></span>
+            <span class="meta-pill">Intel Confidence: <strong id="confidenceBadge">--</strong></span>
+            <span class="meta-pill">Logs Scanned: <strong id="msgCount">--</strong></span>
             <span class="meta-pill">Median Reply: <strong id="medianReply">--</strong></span>
-            <span class="meta-pill">Trend: <strong id="latencyTrend">--</strong></span>
+            <span class="meta-pill">Velocity: <strong id="latencyTrend">--</strong></span>
             <span class="meta-pill">Momentum: <strong id="momentumBadge">--</strong></span>
           </div>
         </div>
       </div>
 
       <div class="flags-grid">
-        <div class="glass">
-          <strong style="color:var(--green);font-size:14px;">Green Flags Detected</strong>
+        <div class="dossier">
+          <strong style="color:var(--neon);font-size:12px;letter-spacing:0.08em;">✅ CONFIRMED RIZZ INTEL (GREEN FLAGS)</strong>
           <ul class="flag-list" id="greenFlags"></ul>
         </div>
-        <div class="glass">
-          <strong style="color:var(--amber);font-size:14px;">Caution / Platonic-Zone Signals</strong>
+        <div class="dossier alert-border">
+          <strong style="color:var(--crimson);font-size:12px;letter-spacing:0.08em;">🚩 RED-STRING HAZARDS &amp; BRO-ZONE ALERTS</strong>
           <ul class="flag-list" id="cautionFlags"></ul>
         </div>
       </div>
 
-      <div class="section-label">Axis 1 — General Rapport &amp; Friendliness</div>
+      <div class="section-label">AXIS 1 — GENERAL RAPPORT &amp; HOMIE ENERGY</div>
       <div class="dims-5" id="rapportGrid"></div>
 
-      <div class="section-label">Axis 2 — Romantic Differentiation (Beyond Friendliness)</div>
+      <div class="section-label">AXIS 2 — ROMANTIC ESCALATION (ARE YOU DELULU?)</div>
       <div class="dims-4" id="romanticGrid"></div>
 
-      <div class="glass">
+      <div class="dossier">
         <div class="chart-head">
-          <strong style="font-size:15px;">Daily Message Activity</strong>
-          <span style="font-size:12px;color:var(--secondary);">Blue = You · Green = Them</span>
+          <strong style="font-size:13px;letter-spacing:0.06em;color:var(--neon);">📈 INTERCEPTED DAILY COMMS FREQUENCY</strong>
+          <span style="font-size:11px;color:var(--muted);">CYAN = YOU (AGENT) · NEON GREEN = SUBJECT</span>
         </div>
         <canvas id="dailyChart" width="900" height="220"></canvas>
       </div>
 
-      <div class="glass citations">
-        <strong style="font-size:14px;">Peer-Reviewed Research &amp; Books Cited</strong>
+      <div class="dossier citations">
+        <strong style="font-size:12px;letter-spacing:0.08em;color:var(--amber);">📚 DECLASSIFIED PEER-REVIEWED SCIENCE (YES, THIS IS ACTUALLY REAL RESEARCH)</strong>
         <ol class="citation-list" id="citationsList"></ol>
       </div>
     </section>
+  </div>
+
+  <div class="hazard-tape" aria-hidden="true">
+    <div class="hazard-inner">
+      ⚠️ BDI REMINDER: IF THEY CALL YOU "BRO" TWICE IN ONE WEEK, EVACUATE IMMEDIATELY // ZERO DATA STORED // PURE MATH NO COPIUM // ⚠️ BDI REMINDER: IF THEY CALL YOU "BRO" TWICE IN ONE WEEK, EVACUATE IMMEDIATELY // ZERO DATA STORED // PURE MATH NO COPIUM //
+    </div>
+  </div>
+
+  <!-- Processing Loader Overlay -->
+  <div class="loader-overlay" id="loaderOverlay" role="status" aria-live="polite" aria-busy="true">
+    <div class="loader-box">
+      <div class="radar"></div>
+      <div class="loader-title">RUNNING CLASSIFIED RIZZ FORENSICS...</div>
+      <div class="loader-status" id="loaderStatus">INITIALIZING DELULU RADAR...</div>
+      <div class="loader-bar"></div>
+    </div>
+  </div>
+
+  <!-- Emergency Panic Decoy Screen -->
+  <div class="panic-decoy" id="panicDecoy" aria-hidden="true">
+    <div class="decoy-bar">
+      <span>Q3_Enterprise_Synergy_KPI_Forecast_FINAL_v4.xlsx — Read-Only</span>
+      <button type="button" class="decoy-exit" id="exitPanicBtn">Resume BDI Bunker (ESC)</button>
+    </div>
+    <div style="padding:18px;overflow:auto;">
+      <h3 style="margin:0 0 12px;font-size:15px;color:#111827;">Quarterly Cross-Functional Alignment Metrics</h3>
+      <table class="decoy-table">
+        <thead>
+          <tr><th>Region</th><th>Q1 Actual</th><th>Q2 Actual</th><th>Q3 Projected</th><th>Synergy Delta</th><th>Status</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>EMEA North</td><td>$1,420,900</td><td>$1,488,210</td><td>$1,512,000</td><td>+1.6%</td><td>On Track</td></tr>
+          <tr><td>APAC Core</td><td>$982,450</td><td>$1,004,120</td><td>$1,039,800</td><td>+3.5%</td><td>Reviewing</td></tr>
+          <tr><td>AMER Enterprise</td><td>$2,310,000</td><td>$2,389,400</td><td>$2,445,000</td><td>+2.3%</td><td>Aligned</td></tr>
+          <tr><td>LATAM Growth</td><td>$640,100</td><td>$655,880</td><td>$671,200</td><td>+2.3%</td><td>Pending Sign-Off</td></tr>
+        </tbody>
+      </table>
+    </div>
   </div>
 
   <script>
@@ -430,7 +827,17 @@
       "3/3/26, 7:42 AM - Sam: Thank you so much!! That really means a lot, I'll call you right after!"
     ].join("\n");
 
+    const LOADER_QUIPS = [
+      "INTERCEPTING DELULU FREQUENCIES...",
+      "SCANNING LOGS FOR LETHAL 'BRO' DEPLOYMENTS...",
+      "DECRYPTING 2:00 AM DOUBLE-TEXTS...",
+      "MEASURING PENNEBAKER BRAINCELL SYNCHRONIZATION...",
+      "FILTERING OUT OVERNIGHT SLEEP GAPS...",
+      "CALCULATING COOKED PROBABILITY..."
+    ];
+
     let currentChatText = "";
+    let loaderTimer = null;
     const dropzone = document.getElementById("dropzone");
     const fileInput = document.getElementById("fileInput");
     const fileStatus = document.getElementById("fileStatus");
@@ -440,45 +847,77 @@
     const errorBox = document.getElementById("errorBox");
     const resultsEl = document.getElementById("results");
     const privacyText = document.getElementById("privacyText");
+    const loaderOverlay = document.getElementById("loaderOverlay");
+    const loaderStatus = document.getElementById("loaderStatus");
+    const panicDecoy = document.getElementById("panicDecoy");
 
     const isLocalHost = ["127.0.0.1", "localhost", "::1", "[::1]"].includes(window.location.hostname);
     privacyText.textContent = isLocalHost
-      ? "Processed Locally · Zero Storage"
-      : "Stateless Processing · Zero Storage";
+      ? "LOCAL BUNKER · ZERO STORAGE"
+      : "STATELESS BUNKER · ZERO STORAGE";
 
     function showError(msg) {
-      errorBox.textContent = msg;
+      errorBox.textContent = msg ? `⚠️ INTEL ERROR: ${msg}` : "";
       errorBox.style.display = msg ? "block" : "none";
     }
 
-    async function postJson(url, payload) {
-      let res;
+    function setLoading(active, initialMsg) {
+      if (active) {
+        let idx = 0;
+        loaderStatus.textContent = initialMsg || LOADER_QUIPS[0];
+        loaderOverlay.classList.add("active");
+        analyzeBtn.disabled = true;
+        clearInterval(loaderTimer);
+        loaderTimer = setInterval(() => {
+          idx = (idx + 1) % LOADER_QUIPS.length;
+          loaderStatus.textContent = LOADER_QUIPS[idx];
+        }, 420);
+      } else {
+        clearInterval(loaderTimer);
+        loaderTimer = null;
+        loaderOverlay.classList.remove("active");
+        analyzeBtn.disabled = youSelect.options.length < 2;
+      }
+    }
+
+    async function postJson(url, payload, loadingLabel) {
+      const started = performance.now();
+      setLoading(true, loadingLabel);
       try {
-        res = await fetch(url, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload)
-        });
-      } catch (_err) {
-        throw new Error("Network error: could not reach the analysis server.");
+        let res;
+        try {
+          res = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          });
+        } catch (_err) {
+          throw new Error("Network severed — could not reach the BDI forensics server.");
+        }
+        let data = {};
+        try {
+          data = await res.json();
+        } catch (_err) {
+          if (!res.ok) throw new Error(`Server returned HTTP ${res.status}.`);
+          throw new Error("Server returned corrupted non-JSON telemetry.");
+        }
+        if (!res.ok) {
+          throw new Error(data.error || `Operation failed (HTTP ${res.status}).`);
+        }
+        const elapsed = performance.now() - started;
+        if (elapsed < 420) {
+          await new Promise(resolve => setTimeout(resolve, 420 - elapsed));
+        }
+        return data;
+      } finally {
+        setLoading(false);
       }
-      let data = {};
-      try {
-        data = await res.json();
-      } catch (_err) {
-        if (!res.ok) throw new Error(`Server returned HTTP ${res.status}.`);
-        throw new Error("Server returned an unexpected non-JSON response.");
-      }
-      if (!res.ok) {
-        throw new Error(data.error || `Request failed (HTTP ${res.status}).`);
-      }
-      return data;
     }
 
     function scoreColor(val) {
-      if (val >= 65) return "var(--green)";
+      if (val >= 65) return "var(--neon)";
       if (val >= 45) return "var(--amber)";
-      return "var(--red)";
+      return "var(--crimson)";
     }
 
     function setRing(arcId, scoreId, val, customColor) {
@@ -492,23 +931,44 @@
       arc.style.strokeDashoffset = circumference * (1 - val / 100);
     }
 
+    function setDefcon(overall, romantic, readiness) {
+      const badge = document.getElementById("defconBadge");
+      if (readiness.includes("Green Light")) {
+        badge.textContent = "DEFCON 5 // NOT DELULU";
+        badge.style.borderColor = "var(--neon)";
+        badge.style.color = "var(--neon)";
+      } else if (readiness.includes("Platonic")) {
+        badge.textContent = "DEFCON 3 // BRO-ZONE RISK";
+        badge.style.borderColor = "var(--amber)";
+        badge.style.color = "var(--amber)";
+      } else if (readiness.includes("Warm")) {
+        badge.textContent = "DEFCON 2 // SITUATIONSHIP";
+        badge.style.borderColor = "var(--amber)";
+        badge.style.color = "var(--amber)";
+      } else {
+        badge.textContent = "DEFCON 1 // COOKED";
+        badge.style.borderColor = "var(--crimson)";
+        badge.style.color = "var(--crimson)";
+      }
+    }
+
     async function loadChatText(text, label) {
       showError("");
       currentChatText = text;
       fileStatus.textContent = label;
       let data;
       try {
-        data = await postJson("/api/participants", { chat_text: text });
+        data = await postJson("/api/participants", { chat_text: text }, "EXTRACTING SUSPECT IDENTITIES...");
       } catch (err) {
-        showError(err.message || "Could not parse chat.");
+        showError(err.message || "Could not parse chat intercept.");
         analyzeBtn.disabled = true;
         return;
       }
       youSelect.replaceChildren();
       friendSelect.replaceChildren();
       data.participants.forEach((p, idx) => {
-        youSelect.add(new Option(`${p.name} (${p.count} msgs)`, p.name));
-        friendSelect.add(new Option(`${p.name} (${p.count} msgs)`, p.name));
+        youSelect.add(new Option(`${p.name} (${p.count} logs)`, p.name));
+        friendSelect.add(new Option(`${p.name} (${p.count} logs)`, p.name));
         if (idx === 1) friendSelect.selectedIndex = 1;
       });
       analyzeBtn.disabled = data.participants.length < 2;
@@ -518,11 +978,11 @@
     async function runAnalysis() {
       showError("");
       if (!youSelect.value || !friendSelect.value) {
-        showError("Please select both participants.");
+        showError("Select both Field Agent (You) and Subject of Interest (Them).");
         return;
       }
       if (youSelect.value === friendSelect.value) {
-        showError("Please choose two different participants.");
+        showError("You cannot analyze yourself, Agent. Self-love is free.");
         return;
       }
       let data;
@@ -531,9 +991,9 @@
           chat_text: currentChatText,
           your_name: youSelect.value,
           friend_name: friendSelect.value
-        });
+        }, "RUNNING CLASSIFIED DELULU DIAGNOSTICS...");
       } catch (err) {
-        showError(err.message || "Analysis failed.");
+        showError(err.message || "Diagnostics failed.");
         return;
       }
       renderResults(data);
@@ -547,7 +1007,7 @@
         const color = scoreColor(val);
 
         const card = document.createElement("div");
-        card.className = "glass dim-card";
+        card.className = "dossier dim-card";
 
         const titleEl = document.createElement("div");
         titleEl.className = "dim-title";
@@ -582,15 +1042,16 @@
 
       setRing("rapportArc", "overallScore", r.overall_score);
       setRing("romanticArc", "romanticScore", r.romantic_signal_score, r.romantic_signal_score >= 60 ? "var(--pink)" : scoreColor(r.romantic_signal_score));
+      setDefcon(r.overall_score, r.romantic_signal_score, r.confession_readiness || "");
 
       const tag = document.getElementById("readinessTag");
       tag.textContent = r.confession_readiness;
-      tag.style.color = r.romantic_signal_score >= 60 && r.overall_score >= 65 ? "var(--green)" : "var(--amber)";
+      tag.style.color = r.confession_readiness.includes("Green Light") ? "var(--neon)" : "var(--amber)";
 
       document.getElementById("verdictText").textContent = r.verdict;
       document.getElementById("interpText").textContent = r.interpretation;
       document.getElementById("confidenceBadge").textContent = r.confidence.toUpperCase();
-      document.getElementById("msgCount").textContent = d.messages_analyzed;
+      document.getElementById("msgCount").textContent = `${d.messages_analyzed} (${d.active_days ?? "?"}d)`;
       document.getElementById("medianReply").textContent =
         d.median_reply_minutes !== null ? `${d.median_reply_minutes} min` : "N/A";
       document.getElementById("latencyTrend").textContent = d.latency_trend;
@@ -603,7 +1064,7 @@
           const li = document.createElement("li");
           li.style.listStyle = "none";
           li.style.marginLeft = "-18px";
-          li.style.color = "var(--tertiary)";
+          li.style.color = "var(--dim)";
           li.textContent = emptyText;
           el.appendChild(li);
           return;
@@ -614,22 +1075,22 @@
           el.appendChild(li);
         }
       };
-      renderList("greenFlags", r.green_flags || [], "No strong green flags stood out in this sample.");
-      renderList("cautionFlags", r.caution_flags || [], "No major caution flags detected.");
+      renderList("greenFlags", r.green_flags || [], "Zero confirmed rizz intel in this file. Stay strong.");
+      renderList("cautionFlags", r.caution_flags || [], "No lethal bro-zone or delulu hazards detected.");
 
       renderCards("rapportGrid", [
-        { title: "Linguistic Style Matching", val: r.lsm_score, sub: "Pennebaker function-word sync" },
-        { title: "Reciprocity & Effort", val: r.reciprocity_score, sub: `Init: ${Math.round((d.friend_initiation_share || 0) * 100)}% · Words: ${d.word_ratio}x` },
-        { title: "Bids & Questions", val: r.bids_score, sub: `Turned toward: ${Math.round((d.bid_turn_toward_rate || 0) * 100)}%` },
-        { title: "Response Latency", val: r.latency_score, sub: `Median: ${d.median_reply_minutes ?? "—"} min (${d.latency_trend})` },
-        { title: "Warmth & Positivity", val: r.warmth_score, sub: `Ratio: ${d.positivity_ratio} · Emojis: ${d.emoji_messages}` }
+        { title: "Braincell Sync (LSM)", val: r.lsm_score, sub: "Pennebaker function-word mirror" },
+        { title: "Effort & Reciprocity", val: r.reciprocity_score, sub: `Init: ${Math.round((d.friend_initiation_share || 0) * 100)}% · Words: ${d.word_ratio}x` },
+        { title: "Bids & Curiosity", val: r.bids_score, sub: `Turned toward: ${Math.round((d.bid_turn_toward_rate || 0) * 100)}% · Personal Qs: ${d.personal_questions ?? 0}` },
+        { title: "Reply Velocity", val: r.latency_score, sub: `Median: ${d.median_reply_minutes ?? "—"}m (${d.latency_trend})` },
+        { title: "Warmth & Vibes", val: r.warmth_score, sub: `Ratio: ${d.positivity_ratio} · Warm Emojis: ${d.emoji_messages}` }
       ]);
 
       renderCards("romanticGrid", [
-        { title: "Dyadic vs. Group Framing", val: r.dyadic_score, sub: `Dyadic: ${d.dyadic_cues} · Platonic: ${d.platonic_boundary_cues}` },
-        { title: "Self-Disclosure Depth", val: r.disclosure_score, sub: `Personal/vulnerability cues: ${d.disclosure_cues}` },
-        { title: "Chronemic Rituals", val: r.chronemic_score, sub: `Late/AM: ${d.late_night_or_morning_msgs} · Bursts: ${d.synchronous_bursts}` },
-        { title: "High-Affinity Cues", val: r.affinity_score, sub: `Romantic emojis: ${d.romantic_emoji_messages} · 1-on-1: ${d.escalation_phrases}` }
+        { title: "Dyadic vs. Bro-Zone", val: r.dyadic_score, sub: `Dyadic: ${d.dyadic_cues} · Bro/Group: ${d.platonic_boundary_cues}` },
+        { title: "Emotional Lore Depth", val: r.disclosure_score, sub: `Vulnerability cues: ${d.disclosure_cues}` },
+        { title: "2AM Rituals & Bursts", val: r.chronemic_score, sub: `Late/AM: ${d.late_night_or_morning_msgs} · Bursts: ${d.synchronous_bursts}` },
+        { title: "High-Affinity Rizz", val: r.affinity_score, sub: `Unprompted: ${d.unprompted_romantic_turns ?? 0} · 1-on-1: ${d.escalation_phrases}` }
       ]);
 
       const citationsEl = document.getElementById("citationsList");
@@ -657,10 +1118,16 @@
       const maxVal = Math.max(1, ...daily.flatMap(d => [d.your_messages, d.friend_messages]));
       const pad = 34;
       const plotW = w - pad * 2, plotH = h - pad * 2;
-      ctx.strokeStyle = "rgba(255,255,255,0.12)";
-      ctx.beginPath();
-      ctx.moveTo(pad, pad); ctx.lineTo(pad, h - pad); ctx.lineTo(w - pad, h - pad);
-      ctx.stroke();
+
+      ctx.strokeStyle = "rgba(57, 255, 20, 0.14)";
+      ctx.lineWidth = 1;
+      for (let g = 0; g <= 4; g++) {
+        const y = pad + (g / 4) * plotH;
+        ctx.beginPath();
+        ctx.moveTo(pad, y);
+        ctx.lineTo(w - pad, y);
+        ctx.stroke();
+      }
 
       const drawSeries = (key, color) => {
         ctx.strokeStyle = color;
@@ -674,9 +1141,21 @@
         });
         ctx.stroke();
       };
-      drawSeries("your_messages", "#0a84ff");
-      drawSeries("friend_messages", "#30d158");
+      drawSeries("your_messages", "#00e5ff");
+      drawSeries("friend_messages", "#39ff14");
     }
+
+    function togglePanic(forceState) {
+      const active = typeof forceState === "boolean" ? forceState : !panicDecoy.classList.contains("active");
+      panicDecoy.classList.toggle("active", active);
+      panicDecoy.setAttribute("aria-hidden", String(!active));
+    }
+
+    document.getElementById("panicBtn").addEventListener("click", () => togglePanic(true));
+    document.getElementById("exitPanicBtn").addEventListener("click", () => togglePanic(false));
+    document.addEventListener("keydown", e => {
+      if (e.key === "Escape") togglePanic();
+    });
 
     document.getElementById("chooseBtn").addEventListener("click", () => fileInput.click());
     dropzone.addEventListener("click", () => fileInput.click());
@@ -686,13 +1165,13 @@
       e.preventDefault();
       dropzone.classList.remove("dragover");
       const file = e.dataTransfer.files[0];
-      if (file) await loadChatText(await file.text(), `Loaded: ${file.name}`);
+      if (file) await loadChatText(await file.text(), `EVIDENCE LOADED: ${file.name}`);
     });
     fileInput.addEventListener("change", async () => {
       const file = fileInput.files[0];
-      if (file) await loadChatText(await file.text(), `Loaded: ${file.name}`);
+      if (file) await loadChatText(await file.text(), `EVIDENCE LOADED: ${file.name}`);
     });
-    document.getElementById("sampleBtn").addEventListener("click", () => loadChatText(SAMPLE_CHAT, "Loaded: Sample Conversation"));
+    document.getElementById("sampleBtn").addEventListener("click", () => loadChatText(SAMPLE_CHAT, "INJECTED: CLASSIFIED SAMPLE INTERCEPT"));
     analyzeBtn.addEventListener("click", runAnalysis);
   </script>
 </body>

@@ -700,50 +700,50 @@ def _build_flags(
     caution: list[str] = []
 
     if lsm >= 75:
-        green.append("Strong Language Style Matching (Ireland & Pennebaker, 2011)")
+        green.append("SYNCED BRAINCELLS: High Language Style Matching — you literally talk like the same person (Ireland & Pennebaker, 2011)")
     if float(rec_details.get("friend_initiation_share", 0)) >= 0.38:
-        green.append("They regularly initiate conversations on their own")
+        green.append("UNPROMPTED PING DETECTED: They actually text first without you begging for crumbs")
     elif float(rec_details.get("friend_initiation_share", 0)) < 0.25 and (
         int(rec_details.get("your_initiations", 0)) + int(rec_details.get("friend_initiations", 0)) >= 3
     ):
-        caution.append("You initiate most conversations (<25% initiated by them)")
+        caution.append("ONE-SIDED OPS: You initiate >75% of chats. Agent, please put the phone down")
 
     if float(rec_details.get("friend_one_word_rate", 0)) >= 0.35:
-        caution.append("High rate of 1-word / dry replies")
+        caution.append("SAHARA-LEVEL DRYNESS: High rate of 1-word replies ('k', 'ok', 'busy'). You are fighting for your life")
     elif float(rec_details.get("word_ratio", 0)) >= 0.85:
-        green.append("Balanced message length and conversational investment")
+        green.append("PARAGRAPH RECIPROCITY: Matched word volume — not leaving you to carry the convo like Atlas")
 
     if float(bid_details.get("bid_turn_toward_rate", 0)) >= 0.75:
-        green.append("Consistently turns toward your bids/questions (Gottman, 1999)")
+        green.append("BIDS ACCEPTED: Consistently turns toward your questions instead of ghosting the plot (Gottman, 1999)")
     elif float(bid_details.get("friend_question_rate", 0)) < 0.08:
-        caution.append("Rarely asks questions back to keep the dialogue going")
+        caution.append("ZERO CURIOSITY INTEL: Rarely asks questions back. You are conducting an unpaid podcast interview")
 
     med = lat_details.get("median_reply_minutes")
     if med is not None and float(med) <= 15.0:
-        green.append(f"Fast median reply time ({med} min)")
+        green.append(f"FAST RESPONSE INTERCEPT: Median reply time is {med} min (they are NOT ignoring your notifications)")
     if lat_details.get("latency_trend") == "faster":
-        green.append("Reply speed has gotten faster over time")
+        green.append("VELOCITY INCREASING: Reply speed is getting faster over time — stocks are UP")
     elif lat_details.get("latency_trend") == "slower":
-        caution.append("Reply latency has slowed down noticeably over time")
+        caution.append("SIGNAL DEGRADATION: Reply speed has slowed down noticeably. Prepare emotional bunker")
 
     if int(rom_details.get("dyadic_cues", 0)) >= 1:
-        green.append("Uses dyadic/exclusive framing ('with you', 'just us', 'miss you')")
+        green.append("EXCLUSIVE DYADIC COMMS: Drops 'with you' / 'just us' / 'miss you' — main character behavior")
     if int(rom_details.get("disclosure_cues", 0)) >= 1:
-        green.append("Shows personal/emotional self-disclosure depth (Altman & Taylor, 1973)")
+        green.append("EMOTIONAL VAULT UNLOCKED: Real vulnerability & self-disclosure detected (Altman & Taylor, 1973)")
     if int(rom_details.get("escalation_phrases", 0)) >= 1 or int(rom_details.get("romantic_emoji_messages", 0)) >= 1:
-        green.append("Explicit 1-on-1 meetup or high-affinity romantic cues present")
+        green.append("RIZZ ESCALATION CONFIRMED: 1-on-1 hangout cues or high-affinity romantic emojis in the logs")
     if int(rom_details.get("unprompted_romantic_turns", 0)) >= 2:
-        green.append("Initiates romantic or personal cues unprompted (not just mirroring)")
+        green.append("UNPROMPTED RIZZ DEPLOYMENT: They initiate romantic/personal cues on their own (not just polite mirroring)")
     if momentum == "heating_up":
-        green.append("Recent momentum is heating up compared to earlier messages")
+        green.append("TRAJECTORY HEATING UP: Recent messages are warmer & bolder than earlier logs — we are SO back")
 
     if int(rom_details.get("platonic_boundary_cues", 0)) >= 1:
-        caution.append("Platonic or group-framing cues detected ('bro', 'dude', 'you guys', 'everyone')")
+        caution.append("BRO-ZONE HAZARD: Platonic/group words detected ('bro', 'dude', 'you guys', 'everyone'). Lethal if unchecked")
     if momentum == "cooling_off":
-        caution.append("Recent momentum is cooling off compared to earlier messages")
+        caution.append("MOMENTUM COOLING OFF: Recent energy dropped hard compared to earlier logs — check if you got soft-ghosted")
     if rapport_score >= 62 and romantic_score < 45:
         caution.append(
-            "Friendliness ≠ romantic interest: high platonic warmth without romantic escalation (Hall, 2010)"
+            "DELULU CONTAINMENT WARNING: Friendliness ≠ romantic interest — elite vibes, zero romantic escalation (Hall, 2010)"
         )
 
     return green, caution
@@ -807,40 +807,43 @@ def analyze_rapport(
     )
 
     if overall >= 65 and romantic_signal_score >= 60 and len(caution_flags) <= 1 and momentum != "cooling_off":
-        verdict = "Strong mutual rapport & romantic escalation"
-        confession_readiness = "Green Light — Mutual Rapport & Romantic Signals"
+        verdict = "NOT DELULU — MUTUAL RIZZ & ROMANTIC ESCALATION CONFIRMED"
+        confession_readiness = "Green Light — Authorized to Confess (Do Not Fumble)"
         interpretation = (
-            "Both general rapport (LSM, reciprocity, bids) and romantic differentiation (dyadic "
-            "framing, self-disclosure, high-affinity cues) are strong. Good time to invite 1-on-1 or be direct."
+            "DECLASSIFIED ASSESSMENT: Both general rapport (LSM, reciprocity, bids) and romantic escalation "
+            "(dyadic framing, vulnerability, high-affinity cues) are legitimately high. You are not hallucinating. "
+            "Deploy a 1-on-1 hangout or shoot your shot before you overthink it into oblivion."
         )
     elif overall >= 62 and romantic_signal_score < 45:
-        verdict = "High platonic rapport, low romantic escalation"
+        verdict = "ELITE HOMIE VIBES, ZERO ROMANTIC ESCALATION"
         confession_readiness = "Platonic Zone Warning — Friendliness ≠ Romantic Interest"
         interpretation = (
-            "Per Jeffrey Hall's flirting research and Walther's Hyperpersonal Model, high warmth and fast "
-            "replies often reflect a great friendship rather than romantic intent. Test with a clear 1-on-1 invite before confessing."
+            "DEFCON 3 CONTAINMENT: Per Jeffrey Hall's flirting science & Walther's Hyperpersonal Model, "
+            "fast replies and warm memes often just mean you're a top-tier bestie. Do NOT drop a 4-paragraph "
+            "confession yet—test the waters with an unambiguous 1-on-1 invite first."
         )
     elif overall >= 52 and romantic_signal_score >= 45:
         verdict = (
-            "Strong history, but recent momentum is cooling off"
+            "STRONG ARCHIVES, BUT RECENT SIGNAL IS COOLING OFF"
             if momentum == "cooling_off"
-            else "Warm engagement with emerging romantic cues"
+            else "SITUATIONSHIP LIMBO — PROMISING RIZZ DETECTED"
         )
         confession_readiness = (
-            "Warm — Recent Momentum Cooling Off; Test Gently"
+            "Warm — Momentum Cooling Off; Proceed with Tactical Caution"
             if momentum == "cooling_off"
-            else "Warm — Test with a 1-on-1 Invite First"
+            else "Warm — Deploy a Low-Pressure 1-on-1 Invite First"
         )
         interpretation = (
-            "Promising signals are emerging, though either rapport consistency or romantic escalation "
-            "is still developing. A low-pressure 1-on-1 hangout will clarify intent faster than texting."
+            "FIELD NOTE: Real sparks exist in the intercept logs, but either consistency or romantic escalation "
+            "isn't locked in yet. Stop analyzing 3-month-old emojis at 2 AM and test it with a real 1-on-1 hangout."
         )
     else:
-        verdict = "Low reciprocity or asymmetric investment"
-        confession_readiness = "Hold Off — Low Reciprocity / Mixed Signals"
+        verdict = "CRITICAL DELULU ALERT — YOU ARE COOKED"
+        confession_readiness = "Hold Off — Abort Mission & Touch Grass Immediately"
         interpretation = (
-            "Conversational effort or romantic differentiation is low (short replies, low question "
-            "reciprocity, or one-sided initiation). Holding off on a confession is recommended."
+            "CLASSIFIED ROAST: Conversational effort or romantic differentiation is painfully low (dry replies, "
+            "zero follow-up questions, or you carrying 90% of the initiations). Stand down, close WhatsApp, "
+            "hydrate, and protect your dignity."
         )
 
     return RapportReport(
