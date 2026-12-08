@@ -337,7 +337,7 @@ def test_turn_grouping_and_overnight_latency_exclusion():
         ChatMessage(datetime(2024, 3, 1, 10, 6), "Bob", "Had pasta and hung out with friends"),
         # Overnight sleep gap: 23:30 -> 07:30 next morning (480 min) should be excluded
         ChatMessage(datetime(2024, 3, 1, 23, 30), "Alice", "Goodnight!"),
-        ChatMessage(datetime(2024, 3, 2, 7, 30), "Bob", "Morning!"),
+        ChatMessage(datetime(2024, 3, 2, 7, 30), "Bob", "ok"),
     ]
     latencies = compute_response_times(msgs, "Alice", "Bob")
     assert latencies[3] == 5.0
@@ -346,7 +346,7 @@ def test_turn_grouping_and_overnight_latency_exclusion():
     report = analyze_rapport(msgs, "Alice", "Bob")
     assert report.details["your_bids_measured"] == 1
     assert report.details["bid_turn_toward_rate"] == 1.0
-    # Bob's first turn ("Good!\nHad pasta...") is NOT a 1-word dry turn
+    # Bob's first turn ("Good!\nHad pasta...") is NOT dry; his second turn ("ok") IS dry
     assert report.details["friend_one_word_rate"] == 0.5
 
 
@@ -365,3 +365,117 @@ def test_bayesian_smoothing_prevents_small_sample_extremes():
     ]
     r_long = analyze_rapport(long_neutral, "Alice", "Bob")
     assert r_long.warmth_score < 80.0
+
+
+def test_emoji_only_and_direct_answers_not_penalized_as_dry():
+    msgs = [
+        ChatMessage(datetime(2024, 3, 1, 10, 0), "Alice", "Look at this photo!"),
+        ChatMessage(datetime(2024, 3, 1, 10, 1), "Bob", "😍😍❤️"),
+        ChatMessage(datetime(2024, 3, 1, 10, 2), "Alice", "What time works?"),
+        ChatMessage(datetime(2024, 3, 1, 10, 3), "Bob", "7pm"),
+    ]
+    report = analyze_rapport(msgs, "Alice", "Bob")
+    assert report.details["friend_one_word_rate"] == 0.0
+
+
+def test_personal_questions_outscore_logistical_questions():
+    personal = [
+        ChatMessage(datetime(2024, 3, 1, 10, 0), "Alice", "Hey there"),
+        ChatMessage(datetime(2024, 3, 1, 10, 2), "Bob", "How was your day?"),
+        ChatMessage(datetime(2024, 3, 1, 10, 5), "Alice", "Pretty good"),
+        ChatMessage(datetime(2024, 3, 1, 10, 7), "Bob", "What are you up to this weekend?"),
+    ]
+    logistical = [
+        ChatMessage(datetime(2024, 3, 1, 10, 0), "Alice", "Hey there"),
+        ChatMessage(datetime(2024, 3, 1, 10, 2), "Bob", "What time?"),
+        ChatMessage(datetime(2024, 3, 1, 10, 5), "Alice", "Around 5"),
+        ChatMessage(datetime(2024, 3, 1, 10, 7), "Bob", "Which room?"),
+    ]
+    r_pers = analyze_rapport(personal, "Alice", "Bob")
+    r_log = analyze_rapport(logistical, "Alice", "Bob")
+    assert r_pers.details["personal_questions"] == 2
+    assert r_log.details["personal_questions"] == 0
+    assert r_pers.details["friend_question_rate"] > r_log.details["friend_question_rate"]
+
+
+def test_relative_latency_rewards_matched_slow_pacing():
+    matched_slow = [
+        ChatMessage(datetime(2024, 3, 1, 10, 0), "Alice", "Hey"),
+        ChatMessage(datetime(2024, 3, 1, 10, 45), "Bob", "Hi there"),
+        ChatMessage(datetime(2024, 3, 1, 11, 30), "Alice", "How is it going"),
+        ChatMessage(datetime(2024, 3, 1, 12, 15), "Bob", "Pretty good"),
+    ]
+    asymmetric = [
+        ChatMessage(datetime(2024, 3, 1, 10, 0), "Alice", "Hey"),
+        ChatMessage(datetime(2024, 3, 1, 10, 45), "Bob", "Hi there"),
+        ChatMessage(datetime(2024, 3, 1, 10, 47), "Alice", "How is it going"),
+        ChatMessage(datetime(2024, 3, 1, 11, 32), "Bob", "Pretty good"),
+    ]
+    r_matched = analyze_rapport(matched_slow, "Alice", "Bob")
+    r_asym = analyze_rapport(asymmetric, "Alice", "Bob")
+    assert r_matched.latency_score > r_asym.latency_score
+
+
+def test_unprompted_romantic_cues_outscore_mirrored_cues():
+    unprompted = [
+        ChatMessage(datetime(2024, 3, 1, 10, 0), "Alice", "Just finished my meeting"),
+        ChatMessage(datetime(2024, 3, 1, 10, 2), "Bob", "Miss you!"),
+        ChatMessage(datetime(2024, 3, 2, 11, 0), "Alice", "How is work going?"),
+        ChatMessage(datetime(2024, 3, 2, 11, 5), "Bob", "Going well, busy afternoon"),
+        ChatMessage(datetime(2024, 3, 3, 12, 0), "Alice", "Any plans later?"),
+        ChatMessage(datetime(2024, 3, 3, 12, 5), "Bob", "Just reading a book"),
+    ]
+    mirrored = [
+        ChatMessage(datetime(2024, 3, 1, 10, 0), "Alice", "Miss you!"),
+        ChatMessage(datetime(2024, 3, 1, 10, 2), "Bob", "Miss you!"),
+        ChatMessage(datetime(2024, 3, 2, 11, 0), "Alice", "How is work going?"),
+        ChatMessage(datetime(2024, 3, 2, 11, 5), "Bob", "Going well, busy afternoon"),
+        ChatMessage(datetime(2024, 3, 3, 12, 0), "Alice", "Any plans later?"),
+        ChatMessage(datetime(2024, 3, 3, 12, 5), "Bob", "Just reading a book"),
+    ]
+    r_unp = analyze_rapport(unprompted, "Alice", "Bob")
+    r_mir = analyze_rapport(mirrored, "Alice", "Bob")
+    assert r_unp.details["unprompted_romantic_turns"] == 1
+    assert r_mir.details["mirrored_romantic_turns"] == 1
+    assert r_unp.romantic_signal_score > r_mir.romantic_signal_score
+
+
+def test_momentum_detects_heating_up_vs_cooling_off():
+    cooling = [
+        ChatMessage(datetime(2024, 3, 1, 22, 0), "Alice", "Hey! How was your day?"),
+        ChatMessage(datetime(2024, 3, 1, 22, 2), "Bob", "Honestly I feel so happy talking with you ❤️"),
+        ChatMessage(datetime(2024, 3, 2, 22, 0), "Bob", "Miss you! Want to grab coffee just us? 😘"),
+        ChatMessage(datetime(2024, 3, 2, 22, 2), "Alice", "Yes I'd love that!"),
+        ChatMessage(datetime(2024, 3, 3, 22, 0), "Bob", "Can't wait to see you, sweet dreams ❤️"),
+        ChatMessage(datetime(2024, 3, 3, 22, 1), "Alice", "Goodnight!"),
+        ChatMessage(datetime(2024, 3, 4, 22, 0), "Bob", "Thinking of you tonight!"),
+        ChatMessage(datetime(2024, 3, 4, 22, 2), "Alice", "Same here!"),
+        # Recent 35%: suddenly cold/dry
+        ChatMessage(datetime(2024, 3, 10, 14, 0), "Alice", "Hey, want to hang out this week?"),
+        ChatMessage(datetime(2024, 3, 10, 17, 0), "Bob", "busy"),
+        ChatMessage(datetime(2024, 3, 12, 14, 0), "Alice", "Everything okay?"),
+        ChatMessage(datetime(2024, 3, 12, 18, 0), "Bob", "ok"),
+        ChatMessage(datetime(2024, 3, 14, 14, 0), "Alice", "Let me know when you're free"),
+        ChatMessage(datetime(2024, 3, 14, 19, 0), "Bob", "k"),
+    ]
+    r_cool = analyze_rapport(cooling, "Alice", "Bob")
+    assert r_cool.details["momentum"] == "cooling_off"
+    assert "Green Light" not in r_cool.confession_readiness
+
+
+def test_multifactor_confidence_requires_days_and_sessions():
+    single_day = [
+        ChatMessage(datetime(2024, 3, 1, 10, i % 60), "Alice" if i % 2 == 0 else "Bob", "Hello there")
+        for i in range(90)
+    ]
+    r_single = analyze_rapport(single_day, "Alice", "Bob")
+    assert r_single.confidence == "low"
+    assert r_single.details["active_days"] == 1
+
+    multi_day = [
+        ChatMessage(datetime(2024, 3, 1 + (i // 10), 10, i % 10), "Alice" if i % 2 == 0 else "Bob", "Hello there")
+        for i in range(90)
+    ]
+    r_multi = analyze_rapport(multi_day, "Alice", "Bob")
+    assert r_multi.confidence == "high"
+    assert r_multi.details["active_days"] == 9

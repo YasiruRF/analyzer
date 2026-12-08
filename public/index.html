@@ -380,6 +380,7 @@
             <span class="meta-pill">Messages: <strong id="msgCount">--</strong></span>
             <span class="meta-pill">Median Reply: <strong id="medianReply">--</strong></span>
             <span class="meta-pill">Trend: <strong id="latencyTrend">--</strong></span>
+            <span class="meta-pill">Momentum: <strong id="momentumBadge">--</strong></span>
           </div>
         </div>
       </div>
@@ -593,6 +594,7 @@
       document.getElementById("medianReply").textContent =
         d.median_reply_minutes !== null ? `${d.median_reply_minutes} min` : "N/A";
       document.getElementById("latencyTrend").textContent = d.latency_trend;
+      document.getElementById("momentumBadge").textContent = (d.momentum || "n/a").replaceAll("_", " ");
 
       const renderList = (id, items, emptyText) => {
         const el = document.getElementById(id);

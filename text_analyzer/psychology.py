@@ -9,6 +9,7 @@ from text_analyzer.parser import ChatMessage
 from text_analyzer.stats import compute_response_times
 
 _WORD_RE = re.compile(r"[a-z']+")
+_UNICODE_WORD_RE = re.compile(r"[^\W\d_]+(?:'[^\W\d_]+)*", re.UNICODE)
 _SMART_QUOTE_TRANSLATION = str.maketrans({
     "\u2018": "'",
     "\u2019": "'",
@@ -24,7 +25,7 @@ _NEGATION_WORDS = {
 }
 _CLAUSE_BREAK_RE = re.compile(r"[.!?,;\n]")
 _TURN_GAP_SECONDS = 300
-_PRIOR_SMOOTHING = 3.0
+_PRIOR_SMOOTHING = 4.0
 
 # Pennebaker & Ireland (2011) function-word categories for Linguistic Style Matching (LSM)
 _FUNCTION_CATEGORIES: dict[str, set[str]] = {
@@ -91,6 +92,19 @@ _GROUP_PATTERNS = _compile_phrase_patterns(_GROUP_PHRASES)
 _DYADIC_PATTERNS = _compile_phrase_patterns(_DYADIC_PHRASES)
 _ESCALATION_PATTERNS = _compile_phrase_patterns(_ESCALATION_PHRASES)
 _DISCLOSURE_PATTERNS = _compile_phrase_patterns(_DISCLOSURE_MARKERS)
+
+_PERSONAL_QUESTION_PATTERNS = _compile_phrase_patterns((
+    "how are", "how was", "how did", "how do you", "what are you", "what do you",
+    "what did you", "why did", "why do", "tell me", "are you free", "want to",
+    "wanna", "would you", "feeling", "your day", "your weekend", "up to",
+))
+_LOGISTICAL_QUESTION_PATTERNS = _compile_phrase_patterns((
+    "what time", "where is", "where are", "which one", "did you send",
+    "can you send", "what's the link", "whats the link", "what page", "which room",
+))
+_CLOSED_QUESTION_PATTERNS = _compile_phrase_patterns((
+    "what time", "where", "when", "which", "did you", "are you", "can you", "is it",
+))
 
 _SESSION_GAP_SECONDS = 4 * 3600
 
@@ -170,8 +184,35 @@ def _tokenize(text: str) -> list[str]:
     return _WORD_RE.findall(_normalize_text(text))
 
 
+def _count_words(text: str) -> int:
+    """Count Unicode words (supports accented/non-English words)."""
+    return len(_UNICODE_WORD_RE.findall(text.translate(_SMART_QUOTE_TRANSLATION)))
+
+
 def _has_emoji(text: str, emojis: tuple[str, ...]) -> bool:
     return any(em in text for em in emojis)
+
+
+def _is_dry_turn(turn: _Turn, prev_turn: _Turn | None, your_name: str) -> bool:
+    """Return True if a friend turn is genuinely dry (not an emoji reaction or direct answer)."""
+    if _has_emoji(turn.text, _ALL_WARM_EMOJIS):
+        return False
+    word_count = _count_words(turn.text)
+    if word_count > 1:
+        return False
+    if word_count == 1 and "!" in turn.text:
+        return False
+    tokens = _tokenize(turn.text)
+    if (
+        prev_turn is not None
+        and prev_turn.sender == your_name
+        and "?" in prev_turn.text
+        and _count_phrase_hits(_normalize_text(prev_turn.text), _CLOSED_QUESTION_PATTERNS) > 0
+        and not any(tok in _NEGATIVE_OR_DRY_CUES for tok in tokens)
+        and (word_count == 1 or any(ch.isdigit() for ch in turn.text))
+    ):
+        return False
+    return True
 
 
 def _is_negated_prefix(prefix: str) -> bool:
@@ -287,8 +328,8 @@ def _compute_reciprocity(
     friend_init_share = (friend_init / total_init) if total_init > 0 else 0.5
     init_score = _clamp(100.0 - abs(friend_init_share - 0.5) * 160.0)
 
-    your_med_words = float(median(len(_tokenize(t.text)) for t in your_turns))
-    friend_med_words = float(median(len(_tokenize(t.text)) for t in friend_turns))
+    your_med_words = float(median(_count_words(t.text) for t in your_turns))
+    friend_med_words = float(median(_count_words(t.text) for t in friend_turns))
     word_ratio = (friend_med_words / your_med_words) if your_med_words > 0 else 1.0
     if word_ratio < 1.0:
         volume_score = _clamp(word_ratio * 100.0)
@@ -297,7 +338,13 @@ def _compute_reciprocity(
     else:
         volume_score = _clamp(100.0 - (word_ratio - 1.8) * 20.0)
 
-    dry_rate = sum(1 for t in friend_turns if len(_tokenize(t.text)) <= 1) / len(friend_turns)
+    dry_turns = 0
+    for idx, turn in enumerate(turns):
+        if turn.sender == friend_name:
+            prev_turn = turns[idx - 1] if idx > 0 else None
+            if _is_dry_turn(turn, prev_turn, your_name):
+                dry_turns += 1
+    dry_rate = dry_turns / len(friend_turns)
     dry_penalty = dry_rate * 35.0
 
     score = _clamp(0.45 * init_score + 0.55 * volume_score - dry_penalty)
@@ -315,14 +362,37 @@ def _compute_reciprocity(
 def _compute_bids(
     messages: list[ChatMessage], your_name: str, friend_name: str
 ) -> tuple[float, dict[str, object]]:
-    """Evaluate Gottman-style bids using conversational turns so double-texts are preserved."""
+    """Evaluate Gottman-style bids using turns and personal vs logistical question weighting."""
     turns = _group_turns(messages, your_name, friend_name)
     friend_turns = [t for t in turns if t.sender == friend_name]
     if not friend_turns:
-        return 0.0, {"friend_question_rate": 0.0, "your_bids_measured": 0, "bid_turn_toward_rate": 0.0}
+        return 0.0, {
+            "friend_question_rate": 0.0,
+            "personal_questions": 0,
+            "your_bids_measured": 0,
+            "bid_turn_toward_rate": 0.0,
+        }
 
-    friend_questions = sum(1 for t in friend_turns if "?" in t.text)
-    friend_q_rate = friend_questions / len(friend_turns)
+    weighted_questions = 0.0
+    personal_questions = 0
+    for turn in friend_turns:
+        if "?" not in turn.text:
+            continue
+        norm = _normalize_text(turn.text)
+        is_logistical = _count_phrase_hits(norm, _LOGISTICAL_QUESTION_PATTERNS) > 0
+        is_personal = _count_phrase_hits(norm, _PERSONAL_QUESTION_PATTERNS) > 0
+        if is_personal and not is_logistical:
+            weighted_questions += 1.25
+            personal_questions += 1
+        elif is_logistical and _count_words(turn.text) <= 8:
+            weighted_questions += 0.5
+        elif _count_words(turn.text) >= 6 and not is_logistical:
+            weighted_questions += 1.15
+            personal_questions += 1
+        else:
+            weighted_questions += 1.0
+
+    friend_q_rate = min(1.0, weighted_questions / len(friend_turns))
     q_score = _clamp((friend_q_rate / 0.20) * 100.0)
 
     your_bids = 0
@@ -332,7 +402,7 @@ def _compute_bids(
         nxt = turns[idx + 1]
         if curr.sender == your_name and "?" in curr.text and nxt.sender == friend_name:
             your_bids += 1
-            if len(_tokenize(nxt.text)) >= 3 or "?" in nxt.text:
+            if _count_words(nxt.text) >= 3 or "?" in nxt.text or _has_emoji(nxt.text, _ALL_WARM_EMOJIS):
                 turned_toward += 1
 
     turn_rate = (turned_toward / your_bids) if your_bids > 0 else 0.5
@@ -341,6 +411,7 @@ def _compute_bids(
     score = round(0.5 * q_score + 0.5 * turn_score, 1)
     return score, {
         "friend_question_rate": round(friend_q_rate, 2),
+        "personal_questions": personal_questions,
         "your_bids_measured": your_bids,
         "bid_turn_toward_rate": round(turn_rate, 2),
     }
@@ -349,10 +420,16 @@ def _compute_bids(
 def _compute_latency(
     messages: list[ChatMessage], your_name: str, friend_name: str
 ) -> tuple[float, dict[str, object]]:
-    """Score median response latency and whether latency is improving or slowing down."""
+    """Score median latency, relative pacing vs your own speed, and trend over time."""
     latencies = [x for x in compute_response_times(messages, your_name, friend_name) if x is not None]
+    your_latencies = [x for x in compute_response_times(messages, friend_name, your_name) if x is not None]
     if not latencies:
-        return 50.0, {"median_reply_minutes": None, "latency_trend": "insufficient_data"}
+        return 50.0, {
+            "median_reply_minutes": None,
+            "your_median_reply_minutes": round(float(median(your_latencies)), 1) if your_latencies else None,
+            "latency_ratio": None,
+            "latency_trend": "insufficient_data",
+        }
 
     med = float(median(latencies))
     if med <= 5.0:
@@ -364,22 +441,35 @@ def _compute_latency(
     else:
         speed_score = max(10.0, 37.5 - (med - 180.0) * 0.05)
 
+    your_med = float(median(your_latencies)) if your_latencies else None
+    latency_ratio = (max(1.0, med) / max(1.0, your_med)) if your_med is not None else None
+    rel_bonus = 0.0
+    if latency_ratio is not None:
+        if latency_ratio <= 0.85:
+            rel_bonus = 6.0
+        elif latency_ratio <= 1.25:
+            rel_bonus = 2.0
+        elif latency_ratio >= 2.5 and med > 20.0:
+            rel_bonus = -8.0
+
     trend = "steady"
     trend_bonus = 0.0
     if len(latencies) >= 6:
         mid = len(latencies) // 2
-        early_med = float(median(latencies[:mid]))
+        early_ref = max(1.0, float(median(latencies[:mid])))
         late_med = float(median(latencies[mid:]))
-        if late_med < early_med * 0.8:
+        if late_med < early_ref * 0.8:
             trend = "faster"
             trend_bonus = 8.0
-        elif late_med > early_med * 1.4 and late_med > 20.0:
+        elif late_med > early_ref * 1.4 and late_med > 20.0:
             trend = "slower"
             trend_bonus = -10.0
 
-    score = round(_clamp(speed_score + trend_bonus), 1)
+    score = round(_clamp(speed_score + rel_bonus + trend_bonus), 1)
     return score, {
         "median_reply_minutes": round(med, 1),
+        "your_median_reply_minutes": round(your_med, 1) if your_med is not None else None,
+        "latency_ratio": round(latency_ratio, 2) if latency_ratio is not None else None,
         "latency_trend": trend,
     }
 
@@ -428,6 +518,16 @@ def _compute_warmth(friend_msgs: list[ChatMessage]) -> tuple[float, dict[str, ob
     }
 
 
+def _turn_has_romantic_signal(text: str) -> bool:
+    norm = _normalize_text(text)
+    return (
+        _count_phrase_hits(norm, _DYADIC_PATTERNS, check_negation=True) > 0
+        or _count_phrase_hits(norm, _ESCALATION_PATTERNS, check_negation=True) > 0
+        or _count_phrase_hits(norm, _DISCLOSURE_PATTERNS) > 0
+        or _has_emoji(text, _ROMANTIC_EMOJIS)
+    )
+
+
 def _compute_romantic_differentiation(
     messages: list[ChatMessage], your_name: str, friend_name: str
 ) -> tuple[float, float, float, float, float, dict[str, object]]:
@@ -442,38 +542,75 @@ def _compute_romantic_differentiation(
             "synchronous_bursts": 0,
             "romantic_emoji_messages": 0,
             "escalation_phrases": 0,
+            "unprompted_romantic_turns": 0,
+            "mirrored_romantic_turns": 0,
         }
 
+    turns = _group_turns(messages, your_name, friend_name)
     dyadic_hits = 0
+    weighted_dyadic = 0.0
     platonic_hits = 0
     disclosure_hits = 0
+    weighted_disclosure = 0.0
     late_or_morning = 0
     romantic_emoji_msgs = 0
     escalation_hits = 0
+    weighted_affinity_cues = 0.0
+    unprompted_romantic_turns = 0
+    mirrored_romantic_turns = 0
 
     for msg in friend_msgs:
-        normalized = _normalize_text(msg.message)
-        tokens = _tokenize(msg.message)
-        dyadic_hits += _count_phrase_hits(normalized, _DYADIC_PATTERNS, check_negation=True)
-        platonic_hits += sum(1 for t in tokens if t in _PLATONIC_MARKERS)
-        platonic_hits += _count_phrase_hits(normalized, _GROUP_PATTERNS)
-        disclosure_hits += _count_phrase_hits(normalized, _DISCLOSURE_PATTERNS)
-        escalation_hits += _count_phrase_hits(normalized, _ESCALATION_PATTERNS, check_negation=True)
-        if _has_emoji(msg.message, _ROMANTIC_EMOJIS):
-            romantic_emoji_msgs += 1
         hour = msg.timestamp.hour
         if hour >= 22 or hour < 2 or (5 <= hour < 8):
             late_or_morning += 1
+        if _has_emoji(msg.message, _ROMANTIC_EMOJIS):
+            romantic_emoji_msgs += 1
+
+    for idx, turn in enumerate(turns):
+        if turn.sender != friend_name:
+            continue
+        prev_turn = turns[idx - 1] if idx > 0 else None
+        prev_is_recent_you = (
+            prev_turn is not None
+            and prev_turn.sender == your_name
+            and 0 <= (turn.start_ts - prev_turn.end_ts).total_seconds() < _SESSION_GAP_SECONDS
+        )
+        mirrored = prev_is_recent_you and _turn_has_romantic_signal(prev_turn.text)
+        weight = 0.85 if mirrored else 1.2
+
+        normalized = _normalize_text(turn.text)
+        tokens = _tokenize(turn.text)
+        t_dyadic = _count_phrase_hits(normalized, _DYADIC_PATTERNS, check_negation=True)
+        t_platonic = sum(1 for t in tokens if t in _PLATONIC_MARKERS) + _count_phrase_hits(
+            normalized, _GROUP_PATTERNS
+        )
+        t_disclosure = _count_phrase_hits(normalized, _DISCLOSURE_PATTERNS)
+        t_escalation = _count_phrase_hits(normalized, _ESCALATION_PATTERNS, check_negation=True)
+        t_rom_emoji = 1 if _has_emoji(turn.text, _ROMANTIC_EMOJIS) else 0
+
+        dyadic_hits += t_dyadic
+        weighted_dyadic += t_dyadic * weight
+        platonic_hits += t_platonic
+        disclosure_hits += t_disclosure
+        weighted_disclosure += t_disclosure * weight
+        escalation_hits += t_escalation
+        weighted_affinity_cues += (t_rom_emoji * 1.2 + t_escalation * 1.5) * weight
+
+        if t_dyadic + t_disclosure + t_escalation + t_rom_emoji > 0:
+            if mirrored:
+                mirrored_romantic_turns += 1
+            else:
+                unprompted_romantic_turns += 1
 
     n = len(friend_msgs)
     smoothed_n = n + _PRIOR_SMOOTHING
     # 1. Dyadic vs Platonic framing (0-100)
-    dyadic_rate = dyadic_hits / smoothed_n
+    dyadic_rate = weighted_dyadic / smoothed_n
     platonic_rate = platonic_hits / (n + 2.0)
     dyadic_score = round(_clamp(35.0 + dyadic_rate * 260.0 - platonic_rate * 220.0), 1)
 
     # 2. Self-Disclosure Depth (0-100) - Altman & Taylor (1973)
-    disclosure_rate = disclosure_hits / smoothed_n
+    disclosure_rate = weighted_disclosure / smoothed_n
     disclosure_score = round(_clamp(20.0 + disclosure_rate * 320.0), 1)
 
     # 3. Chronemic Rituals & Synchronous Presence (0-100) - Walther (1996)
@@ -493,7 +630,7 @@ def _compute_romantic_differentiation(
     chronemic_score = round(_clamp(15.0 + ritual_rate * 180.0 + min(45.0, bursts * 15.0)), 1)
 
     # 4. High-Affinity & Escalation Cues (0-100) - Hall (2010/2013)
-    affinity_rate = (romantic_emoji_msgs * 1.2 + escalation_hits * 1.5) / smoothed_n
+    affinity_rate = weighted_affinity_cues / smoothed_n
     affinity_score = round(_clamp(10.0 + affinity_rate * 250.0 - platonic_rate * 150.0), 1)
 
     romantic_signal_score = round(
@@ -512,7 +649,41 @@ def _compute_romantic_differentiation(
         "synchronous_bursts": bursts,
         "romantic_emoji_messages": romantic_emoji_msgs,
         "escalation_phrases": escalation_hits,
+        "unprompted_romantic_turns": unprompted_romantic_turns,
+        "mirrored_romantic_turns": mirrored_romantic_turns,
     }
+
+
+def _compute_momentum(
+    messages: list[ChatMessage], your_name: str, friend_name: str
+) -> tuple[str, float]:
+    """Compare recent 35% of conversation against earlier 65% to detect trajectory."""
+    pair_msgs = [m for m in messages if m.sender in (your_name, friend_name)]
+    active_days = len({m.timestamp.date() for m in pair_msgs})
+    if len(pair_msgs) < 12 or active_days < 2:
+        return "insufficient_data", 0.0
+
+    split = max(4, int(len(pair_msgs) * 0.65))
+    earlier = pair_msgs[:split]
+    recent = pair_msgs[split:]
+    e_friend = [m for m in earlier if m.sender == friend_name]
+    r_friend = [m for m in recent if m.sender == friend_name]
+    if not e_friend or not r_friend:
+        return "insufficient_data", 0.0
+
+    e_warmth, _ = _compute_warmth(e_friend)
+    r_warmth, _ = _compute_warmth(r_friend)
+    e_rec, _ = _compute_reciprocity(earlier, your_name, friend_name)
+    r_rec, _ = _compute_reciprocity(recent, your_name, friend_name)
+    e_rom, *_ = _compute_romantic_differentiation(earlier, your_name, friend_name)
+    r_rom, *_ = _compute_romantic_differentiation(recent, your_name, friend_name)
+
+    delta = round(0.4 * (r_warmth - e_warmth) + 0.4 * (r_rom - e_rom) + 0.2 * (r_rec - e_rec), 1)
+    if delta >= 8.0:
+        return "heating_up", delta
+    if delta <= -8.0:
+        return "cooling_off", delta
+    return "steady", delta
 
 
 def _build_flags(
@@ -523,6 +694,7 @@ def _build_flags(
     rom_details: dict[str, object],
     rapport_score: float,
     romantic_score: float,
+    momentum: str = "insufficient_data",
 ) -> tuple[list[str], list[str]]:
     green: list[str] = []
     caution: list[str] = []
@@ -560,9 +732,15 @@ def _build_flags(
         green.append("Shows personal/emotional self-disclosure depth (Altman & Taylor, 1973)")
     if int(rom_details.get("escalation_phrases", 0)) >= 1 or int(rom_details.get("romantic_emoji_messages", 0)) >= 1:
         green.append("Explicit 1-on-1 meetup or high-affinity romantic cues present")
+    if int(rom_details.get("unprompted_romantic_turns", 0)) >= 2:
+        green.append("Initiates romantic or personal cues unprompted (not just mirroring)")
+    if momentum == "heating_up":
+        green.append("Recent momentum is heating up compared to earlier messages")
 
     if int(rom_details.get("platonic_boundary_cues", 0)) >= 1:
         caution.append("Platonic or group-framing cues detected ('bro', 'dude', 'you guys', 'everyone')")
+    if momentum == "cooling_off":
+        caution.append("Recent momentum is cooling off compared to earlier messages")
     if rapport_score >= 62 and romantic_score < 45:
         caution.append(
             "Friendliness ≠ romantic interest: high platonic warmth without romantic escalation (Hall, 2010)"
@@ -577,7 +755,9 @@ def analyze_rapport(
     """Compute a two-axis psychological rapport & romantic differentiation report."""
     your_msgs = [m for m in messages if m.sender == your_name]
     friend_msgs = [m for m in messages if m.sender == friend_name]
-    pair_count = len(your_msgs) + len(friend_msgs)
+    pair_msgs = [m for m in messages if m.sender in (your_name, friend_name)]
+    pair_count = len(pair_msgs)
+    active_days = len({m.timestamp.date() for m in pair_msgs})
 
     lsm = compute_lsm(your_msgs, friend_msgs)
     reciprocity, rec_details = _compute_reciprocity(messages, your_name, friend_name)
@@ -599,18 +779,34 @@ def analyze_rapport(
         rom_details,
     ) = _compute_romantic_differentiation(messages, your_name, friend_name)
 
-    if pair_count < 20:
-        confidence = "low"
-    elif pair_count < 80:
+    momentum, momentum_delta = _compute_momentum(messages, your_name, friend_name)
+    if momentum == "heating_up":
+        romantic_signal_score = round(_clamp(romantic_signal_score + 4.0), 1)
+    elif momentum == "cooling_off":
+        romantic_signal_score = round(_clamp(romantic_signal_score - 5.0), 1)
+
+    total_sessions = int(rec_details.get("your_initiations", 0)) + int(
+        rec_details.get("friend_initiations", 0)
+    )
+    if pair_count >= 80 and active_days >= 7 and total_sessions >= 4:
+        confidence = "high"
+    elif pair_count >= 20 and active_days >= 3:
         confidence = "medium"
     else:
-        confidence = "high"
+        confidence = "low"
 
     green_flags, caution_flags = _build_flags(
-        lsm, rec_details, bid_details, lat_details, rom_details, overall, romantic_signal_score
+        lsm,
+        rec_details,
+        bid_details,
+        lat_details,
+        rom_details,
+        overall,
+        romantic_signal_score,
+        momentum=momentum,
     )
 
-    if overall >= 65 and romantic_signal_score >= 60 and len(caution_flags) <= 1:
+    if overall >= 65 and romantic_signal_score >= 60 and len(caution_flags) <= 1 and momentum != "cooling_off":
         verdict = "Strong mutual rapport & romantic escalation"
         confession_readiness = "Green Light — Mutual Rapport & Romantic Signals"
         interpretation = (
@@ -625,8 +821,16 @@ def analyze_rapport(
             "replies often reflect a great friendship rather than romantic intent. Test with a clear 1-on-1 invite before confessing."
         )
     elif overall >= 52 and romantic_signal_score >= 45:
-        verdict = "Warm engagement with emerging romantic cues"
-        confession_readiness = "Warm — Test with a 1-on-1 Invite First"
+        verdict = (
+            "Strong history, but recent momentum is cooling off"
+            if momentum == "cooling_off"
+            else "Warm engagement with emerging romantic cues"
+        )
+        confession_readiness = (
+            "Warm — Recent Momentum Cooling Off; Test Gently"
+            if momentum == "cooling_off"
+            else "Warm — Test with a 1-on-1 Invite First"
+        )
         interpretation = (
             "Promising signals are emerging, though either rapport consistency or romantic escalation "
             "is still developing. A low-pressure 1-on-1 hangout will clarify intent faster than texting."
@@ -665,5 +869,8 @@ def analyze_rapport(
             **warm_details,
             **rom_details,
             "messages_analyzed": pair_count,
+            "active_days": active_days,
+            "momentum": momentum,
+            "momentum_delta": momentum_delta,
         },
     )
